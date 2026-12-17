@@ -113,7 +113,7 @@ export default async function ApartmentPage({ params }: PageProps<"/apartments/[
             </section>
           </div>
 
-          <aside className="lg:col-span-5 lg:col-start-8 xl:col-span-4 xl:col-start-9">
+          <aside className="order-first lg:order-none lg:col-span-5 lg:col-start-8 xl:col-span-4 xl:col-start-9">
             <div className="lg:sticky lg:top-28">
               <Suspense fallback={<BookingCardFallback />}>
                 <BookingCard apartment={a} />

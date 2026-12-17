@@ -48,6 +48,7 @@ export function SiteHeader({ pathname }: { pathname?: string }) {
   const isActive = (href: string) => pathname === href || pathname?.startsWith(href + "/");
 
   return (
+    <>
     <header
       className={[
         "fixed inset-x-0 top-0 z-50 transition-[background-color,color,box-shadow] duration-500 ease-out-quart",
@@ -97,12 +98,13 @@ export function SiteHeader({ pathname }: { pathname?: string }) {
           </button>
         </div>
       </Container>
+    </header>
 
-      {/* Mobile menu */}
+      {/* Mobile menu. Outside <header>: its backdrop blur would trap a fixed child. */}
       <div
         id="mobile-menu"
         hidden={!open}
-        className="fixed inset-x-0 bottom-0 top-[72px] overflow-y-auto bg-paper text-ink md:hidden"
+        className="fixed inset-x-0 bottom-0 top-[72px] z-50 overflow-y-auto bg-paper text-ink md:hidden"
       >
         <Container className="flex min-h-full flex-col justify-between pb-8 pt-6">
           <nav aria-label="Mobile">
@@ -134,6 +136,6 @@ export function SiteHeader({ pathname }: { pathname?: string }) {
           </div>
         </Container>
       </div>
-    </header>
+    </>
   );
 }

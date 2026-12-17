@@ -1,0 +1,82 @@
+import type { Metadata } from "next";
+import Image from "next/image";
+import { MessageCircle } from "lucide-react";
+import { PageHeader } from "@/components/page-header";
+import { Container } from "@/components/ui/container";
+import { Button } from "@/components/ui/button";
+import { site } from "@/content/site";
+
+export const metadata: Metadata = {
+  title: "About",
+  description: "Sublime Apartments runs serviced apartments in Lekki, Lagos, and looks after every stay directly.",
+};
+
+const principles = [
+  {
+    title: "Things work",
+    text: "Power, water, air conditioning and internet are checked before every arrival. If something fails during your stay, we fix it, not the next guest.",
+  },
+  {
+    title: "A person answers",
+    text: "You deal with the people who look after the apartment, on WhatsApp or by phone, at any hour. No call centre, no ticket number.",
+  },
+  {
+    title: "The price is the price",
+    text: "Nightly rate, cleaning and a refundable deposit. That is the whole bill, and you see it before you ask to book.",
+  },
+];
+
+export default function AboutPage() {
+  return (
+    <>
+      <PageHeader
+        eyebrow="About"
+        title="Short stays in Lagos, run the way we would want them"
+        description="Sublime Apartments started with one apartment in Lekki Phase 1 and a simple standard: a short stay in Lagos should be as dependable as home."
+      />
+
+      <Container>
+        <div className="grid gap-2 md:grid-cols-12 md:gap-3">
+          <div className="relative aspect-[4/3] overflow-hidden bg-surface md:col-span-7">
+            <Image src="/images/residence/living.webp" alt="Living room with afternoon sun through tall windows" fill priority sizes="(min-width: 768px) 58vw, 100vw" className="object-cover" />
+          </div>
+          <div className="relative hidden overflow-hidden bg-surface md:col-span-5 md:block">
+            <Image src="/images/residence/wall-light.webp" alt="Late sun on a bedroom wall" fill sizes="42vw" className="object-cover" />
+          </div>
+        </div>
+      </Container>
+
+      <Container className="grid gap-12 pt-28 md:pt-40 lg:grid-cols-12 lg:gap-8">
+        <div className="lg:col-span-5">
+          <h2 className="text-h2 max-w-[14ch]">What we hold ourselves to</h2>
+        </div>
+        <ul className="lg:col-span-6 lg:col-start-7">
+          {principles.map((p) => (
+            <li key={p.title} className="border-t border-line py-8 last:border-b">
+              <h3 className="text-h3">{p.title}</h3>
+              <p className="mt-3 max-w-[50ch] text-[0.9375rem] leading-[1.6] text-muted">{p.text}</p>
+            </li>
+          ))}
+        </ul>
+      </Container>
+
+      <Container className="grid gap-12 pb-28 pt-28 md:pb-40 md:pt-40 lg:grid-cols-12 lg:gap-8">
+        <div className="relative aspect-[4/3] overflow-hidden bg-surface lg:col-span-6">
+          <Image src="/images/lekki/skyline-water.webp" alt="The Lagos skyline across the water" fill sizes="(min-width: 1024px) 50vw, 100vw" className="object-cover" />
+        </div>
+        <div className="flex flex-col justify-end lg:col-span-5 lg:col-start-8">
+          <h2 className="text-h2 max-w-[14ch]">We know Lagos, and we answer the phone</h2>
+          <p className="mt-6 max-w-[44ch] text-[0.9375rem] leading-[1.6] text-muted">
+            Airport pickups, a driver for the day, groceries before you arrive or a table for dinner:
+            ask, and we will sort it or tell you who can.
+          </p>
+          <div className="mt-8">
+            <Button href={`https://wa.me/${site.whatsapp}`} icon={MessageCircle}>
+              Chat on WhatsApp
+            </Button>
+          </div>
+        </div>
+      </Container>
+    </>
+  );
+}
