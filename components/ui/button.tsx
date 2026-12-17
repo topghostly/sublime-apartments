@@ -8,7 +8,7 @@ type Size = "sm" | "md" | "lg";
 type BaseProps = {
   variant?: Variant;
   size?: Size;
-  /** Optional trailing icon; it sits in its own square and nudges on hover. */
+  /** Optional trailing icon; it sits in its own square and slides through on hover. */
   icon?: LucideIcon;
   className?: string;
   children: ReactNode;
@@ -36,9 +36,9 @@ const variants: Record<Variant, { root: string; icon: string }> = {
 };
 
 const sizes: Record<Size, { root: string; label: string; icon: string; glyph: string }> = {
-  sm: { root: "h-10 text-[0.9375rem]", label: "px-4", icon: "size-10", glyph: "size-4" },
-  md: { root: "h-12 text-base", label: "px-5", icon: "size-12", glyph: "size-[1.125rem]" },
-  lg: { root: "h-14 text-[1.0625rem]", label: "px-7", icon: "size-14", glyph: "size-5" },
+  sm: { root: "h-10 text-[0.9375rem]", label: "px-4", icon: "w-10", glyph: "size-4" },
+  md: { root: "h-12 text-base", label: "px-5", icon: "w-12", glyph: "size-[1.125rem]" },
+  lg: { root: "h-14 text-[1.0625rem]", label: "px-7", icon: "w-14", glyph: "size-5" },
 };
 
 /**
@@ -75,16 +75,16 @@ export function Button(props: ButtonProps) {
         </span>
       </span>
       {Icon && (
-        <span className={`relative grid shrink-0 place-items-center overflow-hidden ${v.icon} ${s.icon}`}>
+        <span className={`relative grid shrink-0 place-items-center self-stretch overflow-hidden ${v.icon} ${s.icon}`}>
           <Icon
             aria-hidden="true"
             strokeWidth={1.5}
-            className={`${s.glyph} transition-transform duration-500 ease-out-quart group-hover/btn:translate-x-[140%] group-hover/btn:-translate-y-[140%]`}
+            className={`${s.glyph} transition-transform duration-500 ease-out-quart group-hover/btn:translate-x-[300%]`}
           />
           <Icon
             aria-hidden="true"
             strokeWidth={1.5}
-            className={`${s.glyph} absolute -translate-x-[140%] translate-y-[140%] transition-transform duration-500 ease-out-quart group-hover/btn:translate-x-0 group-hover/btn:translate-y-0`}
+            className={`${s.glyph} absolute -translate-x-[300%] transition-transform duration-500 ease-out-quart group-hover/btn:translate-x-0`}
           />
         </span>
       )}

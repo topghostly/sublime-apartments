@@ -1,18 +1,35 @@
-import { ArrowUpRight } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Hero } from "@/components/home/hero";
+import { BookingBar } from "@/components/booking/booking-bar";
 import { Container } from "@/components/ui/container";
-import { SectionHeader } from "@/components/ui/section-header";
+import {
+  Amenities, Catalog, ClosingCta, Gallery, GuidesTeaser, HowItWorks, Intro, Location,
+} from "@/components/home/sections";
+import { apartments } from "@/content/apartments";
+import { posts } from "@/content/posts";
 
-// Temporary: replaced by the real home page in Task 4.
 export default function Home() {
+  const residence = apartments[0];
+  const bookable = apartments.map(({ slug, name, maxGuests, minNights, booked }) => ({
+    slug, name, maxGuests, minNights, booked,
+  }));
+
   return (
-    <Container className="space-y-12 pb-24 pt-40">
-      <SectionHeader as="h1" title="A calm place to land in Lekki" description="Foundation check." />
-      <div className="flex flex-wrap gap-3">
-        <Button href="/apartments" icon={ArrowUpRight}>View the apartment</Button>
-        <Button href="/apartments" variant="outline">Check availability</Button>
-        <Button size="sm">Book a stay</Button>
-      </div>
-    </Container>
+    <>
+      <Hero />
+      <Container className="relative z-10 -mt-24 md:-mt-28">
+        <BookingBar
+          apartments={bookable}
+          className="shadow-[0_30px_80px_-30px_rgb(0_0_0/0.45)]"
+        />
+      </Container>
+      <Intro apartment={residence} />
+      <Gallery apartment={residence} />
+      <Amenities apartment={residence} />
+      <Catalog apartments={apartments} />
+      <HowItWorks />
+      <Location />
+      <GuidesTeaser posts={posts} />
+      <ClosingCta apartment={residence} />
+    </>
   );
 }

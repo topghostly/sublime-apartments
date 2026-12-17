@@ -26,8 +26,8 @@ export const apartments: Apartment[] = [
     bathrooms: 2,
     sizeSqm: 120,
     images: [
-      { src: "/images/residence/living.webp", alt: "Living room with a cream sofa and afternoon sun through tall windows" },
       { src: "/images/residence/lounge.webp", alt: "Green sofa by a window with a view of city towers" },
+      { src: "/images/residence/living.webp", alt: "Living room with a cream sofa and afternoon sun through tall windows" },
       { src: "/images/residence/bedroom-main.webp", alt: "Main bedroom with a low wooden bed and warm wall lights" },
       { src: "/images/residence/kitchen.webp", alt: "Kitchen with white cabinets, a gas cooker and morning light" },
       { src: "/images/residence/dining.webp", alt: "Dining table and chairs with sunlight through a glass-block wall" },
@@ -39,7 +39,7 @@ export const apartments: Apartment[] = [
     ],
     amenities: [
       { icon: "power", label: "24-hour power: grid, inverter and generator" },
-      { icon: "wifi", label: "Fibre Wi-Fi, fine for video calls" },
+      { icon: "wifi", label: "Fibre Wi‑Fi, fine for video calls" },
       { icon: "snowflake", label: "Air conditioning in every room" },
       { icon: "shield", label: "Gated street with a guard at night" },
       { icon: "car", label: "Parking for one car" },

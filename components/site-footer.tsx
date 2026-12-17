@@ -27,7 +27,7 @@ const columns = [
 export function SiteFooter() {
   return (
     <footer className="bg-ink text-paper">
-      <Container className="pb-10 pt-20 md:pt-28">
+      <Container className="pb-10 pt-16 md:pt-20">
         <div className="grid gap-14 lg:grid-cols-12 lg:gap-8">
           <div className="lg:col-span-5">
             <LogoMark className="h-14 w-auto" />

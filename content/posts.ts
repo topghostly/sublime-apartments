@@ -20,7 +20,7 @@ export const posts: Post[] = [
       },
       {
         heading: "Pickup, ride-hailing or a taxi",
-        text: "Uber and Bolt both work in Lagos and are the simplest option once you have a local SIM or Wi-Fi. For your first arrival we suggest booking a pickup through us: the driver meets you at arrivals with your name, knows the address, and will wait if your flight is late.",
+        text: "Uber and Bolt both work in Lagos and are the simplest option once you have a local SIM or Wi‑Fi. For your first arrival we suggest booking a pickup through us: the driver meets you at arrivals with your name, knows the address, and will wait if your flight is late.",
       },
       {
         heading: "Before you land",
