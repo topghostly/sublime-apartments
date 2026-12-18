@@ -5,12 +5,13 @@ import { PageHead, Panel, StatusPill } from "@/components/admin/ui";
 import { LogoMark } from "@/components/logo";
 import { blogPosts } from "@/content/blog";
 import { requestTime } from "@/lib/admin/now";
+import { requirePermission } from "@/lib/auth/session";
 import { postDate } from "@/lib/format";
 
 export const metadata: Metadata = { title: "Blog" };
 
 export default async function BlogAdmin() {
-  await requestTime();
+  await Promise.all([requirePermission("blog"), requestTime()]);
   return (
     <>
       <PageHead

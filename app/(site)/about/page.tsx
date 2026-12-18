@@ -9,7 +9,7 @@ import { site } from "@/content/site";
 export const metadata: Metadata = {
   title: "About",
   description:
-    "Sublime Apartments runs serviced apartments in Lekki, Lagos, and looks after every stay directly.",
+    "Sublime Apartments runs serviced shortlet apartments in Lekki, Lagos, and looks after every stay directly.",
 };
 
 const principles = [
@@ -32,14 +32,15 @@ export default function AboutPage() {
     <>
       <PageHeader
         eyebrow="About"
-        title="Short stays in Lagos, run the way we would want them"
-        description="Sublime Apartments started with one apartment in Lekki Phase 1 and a simple standard: a short stay in Lagos should be as dependable as home."
+        title="Shortlets in Lagos, run the way we would want them"
+        description="Sublime Apartments started with one apartment in Lekki Phase 1 and a simple standard: a shortlet in Lagos should be as dependable as home."
       />
 
       <Container>
         <div className="grid gap-2 md:grid-cols-12 md:gap-3">
           <div className="relative aspect-[4/3] overflow-hidden bg-surface md:col-span-7">
             <Image
+              draggable={false}
               src="/images/residence/living.webp"
               alt="Living room with afternoon sun through tall windows"
               fill
@@ -50,6 +51,7 @@ export default function AboutPage() {
           </div>
           <div className="relative hidden overflow-hidden bg-surface md:col-span-5 md:block">
             <Image
+              draggable={false}
               src="/images/residence/wall-light.webp"
               alt="Late sun on a bedroom wall"
               fill
@@ -77,6 +79,7 @@ export default function AboutPage() {
       <Container className="grid gap-12 pt-28 pb-28 md:pt-40 md:pb-40 lg:grid-cols-12 lg:gap-8">
         <div className="relative aspect-[4/3] overflow-hidden bg-surface lg:col-span-6">
           <Image
+            draggable={false}
             src="/images/lekki/skyline-water.webp"
             alt="The Lagos skyline across the water"
             fill

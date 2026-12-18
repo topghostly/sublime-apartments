@@ -35,6 +35,7 @@ export default function BlogPage() {
         <Link href={`/blog/${lead.slug}`} className="group block">
           <div className="relative aspect-[4/3] overflow-hidden bg-surface md:aspect-[21/9]">
             <Image
+              draggable={false}
               src={lead.cover.src}
               alt={lead.cover.alt}
               fill

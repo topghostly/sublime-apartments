@@ -1,8 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Plus } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { PageHead, Panel, StatusPill, Empty } from "@/components/admin/ui";
 import { apartmentName, guestName, sourceLabel } from "@/components/admin/booking-bits";
-import { demoBookings } from "@/lib/admin/demo";
+import { listBookings } from "@/lib/data/admin";
+import { requirePermission } from "@/lib/auth/session";
 import { displayStatus, owed, stayLabel } from "@/lib/admin/bookings";
 import { lagosToday } from "@/lib/admin/time";
 import { requestTime } from "@/lib/admin/now";
@@ -22,7 +25,9 @@ const viewLabel: Record<View, string> = {
 };
 
 export default async function Bookings({ searchParams }: PageProps<"/admin/bookings">) {
-  const today = lagosToday(await requestTime());
+  await requirePermission("bookings");
+  const [now, bookings] = await Promise.all([requestTime(), listBookings()]);
+  const today = lagosToday(now);
   const asked = (await searchParams).view;
   const view: View = views.includes(asked as View) ? (asked as View) : "upcoming";
 
@@ -32,7 +37,7 @@ export default async function Bookings({ searchParams }: PageProps<"/admin/booki
     cancelled: (b) => b.status === "cancelled",
     all: () => true,
   };
-  const list = demoBookings
+  const list = bookings
     .filter(pick[view])
     .sort((a, b) =>
       view === "upcoming" ? a.checkIn.localeCompare(b.checkIn) : b.checkIn.localeCompare(a.checkIn),
@@ -42,7 +47,12 @@ export default async function Bookings({ searchParams }: PageProps<"/admin/booki
     <>
       <PageHead
         title="Bookings"
-        description="Stays booked on the website, on WhatsApp and on Airbnb, in one list."
+        description="Stays booked on the website, on WhatsApp, by phone and on Airbnb, in one list."
+        actions={
+          <Button href="/admin/bookings/new" icon={Plus} size="sm">
+            New booking
+          </Button>
+        }
       />
 
       <nav aria-label="Filter bookings" className="mb-5 flex gap-1 overflow-x-auto">
@@ -94,7 +104,7 @@ export default async function Bookings({ searchParams }: PageProps<"/admin/booki
                         {guestName(b)}
                       </Link>
                       <span className="block text-[0.8125rem] text-muted">
-                        {b.ref}, {apartmentName(b.apartment)}
+                        {b.ref}, {apartmentName(b)}
                       </span>
                     </td>
                     <td className="px-3 py-4">

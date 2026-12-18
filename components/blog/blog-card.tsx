@@ -25,6 +25,7 @@ export function BlogCard({
     <Link href={`/blog/${post.slug}`} className="group block">
       <div className="relative aspect-[4/3] overflow-hidden bg-surface">
         <Image
+          draggable={false}
           src={post.cover.src}
           alt={post.cover.alt}
           fill

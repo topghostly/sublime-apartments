@@ -7,7 +7,17 @@ export function addDays(iso: string, days: number): string {
   return new Date((dayNumber(iso) + days) * 86_400_000).toISOString().slice(0, 10);
 }
 
-const live = (b: AdminBooking) => b.status !== "cancelled";
+/** How long an unpaid booking taken in the admin holds its dates. */
+export const HOLD_HOURS = 24;
+
+/** Cancelled bookings and unpaid ones whose hold ran out no longer take up the dates. */
+const live = (b: AdminBooking) => b.status !== "cancelled" && !b.holdExpired;
+
+/** Paid in full is confirmed; anything less still waits for payment. */
+export function statusAfterPayment(total: number, paid: number): "confirmed" | "awaiting-payment" {
+  return paid >= total ? "confirmed" : "awaiting-payment";
+}
+
 const byCheckIn = (a: AdminBooking, b: AdminBooking) => a.checkIn.localeCompare(b.checkIn);
 
 /** Staying tonight: checked in on or before `day`, leaving after it. */
@@ -29,11 +39,19 @@ export function upcoming(bookings: AdminBooking[], day: string): AdminBooking[] 
   return bookings.filter((b) => live(b) && b.checkIn >= day).sort(byCheckIn);
 }
 
-export type DisplayStatus = "Cancelled" | "Awaiting payment" | "In the apartment" | "Completed" | "Confirmed";
+export type DisplayStatus =
+  | "Cancelled"
+  | "Hold expired"
+  | "Awaiting payment"
+  | "Deposit paid"
+  | "In the apartment"
+  | "Completed"
+  | "Confirmed";
 
 export function displayStatus(b: AdminBooking, today: string): DisplayStatus {
   if (b.status === "cancelled") return "Cancelled";
-  if (b.status === "awaiting-payment") return "Awaiting payment";
+  if (b.holdExpired) return "Hold expired";
+  if (b.status === "awaiting-payment") return b.paid > 0 ? "Deposit paid" : "Awaiting payment";
   if (b.checkOut <= today) return "Completed";
   if (b.checkIn <= today) return "In the apartment";
   return "Confirmed";
@@ -55,9 +73,10 @@ export function occupancy(bookings: AdminBooking[], apartment: string, month: st
   return { nights, nightsInMonth, percent: Math.round((nights / nightsInMonth) * 100) };
 }
 
+/** What's left to pay, in kobo. Nothing for cancelled bookings. */
 export function owed(b: AdminBooking): number {
   if (!live(b)) return 0;
-  return Math.max(0, (b.total ?? 0) - (b.paid ?? 0));
+  return Math.max(0, (b.total ?? 0) - b.paid);
 }
 
 export function totalOwed(bookings: AdminBooking[]): number {

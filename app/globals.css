@@ -54,6 +54,15 @@
 }
 
 @layer base {
+  /* Photos can't be dragged out or highlighted. Firefox ignores user-drag, so <img> tags also
+     carry draggable="false" (FadeImage sets it by default). */
+  img,
+  video {
+    -webkit-user-drag: none;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+  }
   html {
     -webkit-text-size-adjust: 100%;
     text-rendering: optimizeLegibility;
@@ -139,7 +148,50 @@ html[data-intro="done"] .intro {
   }
 }
 
+/* Loading placeholders: the page's real shapes in a quiet grey, with a soft light passing over.
+   They fade in after a beat, so a fast load never flashes grey boxes. */
+.skeleton {
+  position: relative;
+  overflow: hidden;
+  background: var(--color-surface-2);
+  animation: skeleton-in 0.4s ease-out 0.12s both;
+}
+.skeleton::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.55), transparent);
+  animation: skeleton-sweep 1.6s var(--ease-in-out-quart) 0.4s infinite;
+}
+/* Light surfaces: the grey sits one step darker against the panel. */
+.skeleton-soft {
+  background: var(--color-surface);
+}
+@keyframes skeleton-in {
+  from {
+    opacity: 0;
+  }
+}
+/* Thin progress line under a photo while it uploads. */
+@keyframes upload-bar {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(300%);
+  }
+}
+@keyframes skeleton-sweep {
+  to {
+    transform: translateX(100%);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .skeleton::after {
+    display: none;
+  }
   *,
   *::before,
   *::after {

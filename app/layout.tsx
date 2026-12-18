@@ -6,7 +6,7 @@ import "./globals.css";
 export const metadata: Metadata = {
   metadataBase: new URL(site.url),
   title: {
-    default: "Sublime Apartments | Serviced shortlet in Lekki, Lagos",
+    default: "Sublime Apartments | Shortlet apartments in Lekki Phase 1, Lagos",
     template: "%s | Sublime Apartments",
   },
   description: site.description,

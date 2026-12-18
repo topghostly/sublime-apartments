@@ -9,7 +9,7 @@ import {
   type FormEvent,
   type ReactNode,
 } from "react";
-import { CircleAlert, Info } from "lucide-react";
+import { CircleAlert, CircleCheck } from "lucide-react";
 import type { FormState } from "@/app/admin/actions";
 import { Button } from "@/components/ui/button";
 
@@ -83,11 +83,11 @@ export const invalidProps = (name: string, error?: string) =>
 export function FormMessage({ state, className = "" }: { state: FormState; className?: string }) {
   if (state.status === "idle" || !state.message) return <div role="status" className="sr-only" />;
   const isError = state.status === "error";
-  const Icon = isError ? CircleAlert : Info;
+  const Icon = isError ? CircleAlert : CircleCheck;
   return (
     <div
       role={isError ? "alert" : "status"}
-      className={`flex gap-3 p-4 text-[0.9375rem] leading-[1.5] ${isError ? "bg-bad/8 text-bad" : "bg-surface"} ${className}`}
+      className={`flex gap-3 p-4 text-[0.9375rem] leading-[1.5] ${isError ? "bg-bad/8 text-bad" : "bg-ok/8"} ${className}`}
     >
       <Icon aria-hidden="true" strokeWidth={1.5} className="mt-0.5 size-[1.125rem] shrink-0" />
       <div className="min-w-0">
@@ -98,7 +98,7 @@ export function FormMessage({ state, className = "" }: { state: FormState; class
   );
 }
 
-function CopyLine({ text }: { text: string }) {
+export function CopyLine({ text }: { text: string }) {
   const [copied, setCopied] = useState(false);
   return (
     <div className="mt-3 flex flex-wrap items-center gap-2">
@@ -119,7 +119,7 @@ function CopyLine({ text }: { text: string }) {
 export function SubmitButton({
   pending,
   children,
-  pendingLabel = "Checking",
+  pendingLabel = "Saving",
 }: {
   pending: boolean;
   children: ReactNode;

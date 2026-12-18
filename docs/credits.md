@@ -13,6 +13,14 @@ All photos: Unsplash Licence (free for commercial use, https://unsplash.com/lice
 - `/images/residence/wall-light.webp`: Alexander Possingham, https://unsplash.com/photos/RIQ96s3Uzso
 - `/images/residence/dining.webp`: Shiv Eshwath Aadhi, https://unsplash.com/photos/F-uhDfHWRMU
 - `/images/residence/workspace.webp`: Med Badr Chemmaoui, https://unsplash.com/photos/xtDpXi_a-YQ
+- `/images/studio/studio-room.webp`: Marc Wieland, https://unsplash.com/photos/f_mWO1Spf4w
+- `/images/studio/kitchen.webp`: Irena Oze, https://unsplash.com/photos/Tf5QDU9xxMU
+- `/images/studio/breakfast-bar.webp`: Irena Oze, https://unsplash.com/photos/xLEQEF3cC1s
+- `/images/studio/bedroom.webp`: Clay Banks, https://unsplash.com/photos/9MbWyxGzvD0
+- `/images/studio/dining.webp`: Lisa Anna, https://unsplash.com/photos/EcYoh-1hKkc
+- `/images/studio/bathroom.webp`: Alex Tyson, https://unsplash.com/photos/YMvftUg0dOE
+- `/images/studio/bedside.webp`: Archee Lal, https://unsplash.com/photos/hkCXcR2mcds
+- `/images/studio/linen.webp`: McFollis, https://unsplash.com/photos/aAMBlMbza3I
 - `/images/lekki/bridge-dusk.webp`: Ben Iwara, https://unsplash.com/photos/ri22VY7Cm8U
 - `/images/lekki/lagoon-aerial.webp`: Malik Buraimoh, https://unsplash.com/photos/EMjpo0YjHPw
 - `/images/lekki/skyline-water.webp`: Gbenga Onalaja, https://unsplash.com/photos/bZC_VAVhoQE

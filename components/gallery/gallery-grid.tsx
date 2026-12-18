@@ -1,6 +1,6 @@
 "use client";
 
-import Image from "next/image";
+import { FadeImage as Image } from "@/components/ui/fade-image";
 import { useCallback, useEffect, useState } from "react";
 import { ChevronLeft, ChevronRight, Images, X } from "lucide-react";
 import type { Img } from "@/content/types";
@@ -36,6 +36,7 @@ export function GalleryGrid({ images, show = 5 }: GalleryGridProps) {
             aria-label={`Open photo ${i + 1} of ${images.length}: ${img.alt}`}
           >
             <Image
+              draggable={false}
               src={img.src}
               alt={img.alt}
               fill
@@ -96,7 +97,15 @@ function Lightbox({ images, start, onClose }: { images: Img[]; start: number; on
         </button>
       </div>
       <div className="relative flex-1">
-        <Image key={img.src} src={img.src} alt={img.alt} fill sizes="100vw" className="object-contain" />
+        <Image
+          draggable={false}
+          key={img.src}
+          src={img.src}
+          alt={img.alt}
+          fill
+          sizes="100vw"
+          className="object-contain"
+        />
       </div>
       <div className="flex items-center justify-between gap-4 px-4 py-4 md:px-6">
         <button type="button" onClick={prev} className={btn} aria-label="Previous photo">

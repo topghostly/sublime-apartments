@@ -7,7 +7,7 @@ import { site } from "@/content/site";
 
 export const metadata: Metadata = {
   title: "Contact",
-  description: "WhatsApp, call or email Sublime Apartments in Lekki, Lagos.",
+  description: "WhatsApp, call or email Sublime Apartments to book a shortlet in Lekki, Lagos.",
 };
 
 const ways = [

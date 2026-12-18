@@ -9,25 +9,26 @@ import { ApartmentFacts } from "@/components/apartments/apartment-facts";
 import { AmenityList } from "@/components/apartments/amenity-list";
 import { BookingCard, BookingCardFallback } from "@/components/apartments/booking-card";
 import { AvailabilityCalendar, AvailabilityFallback } from "@/components/apartments/availability-calendar";
-import { apartments, getApartment } from "@/content/apartments";
+import { getListedApartment, getListedApartments } from "@/lib/data/apartments";
 import { naira } from "@/lib/format";
 
-export function generateStaticParams() {
+export async function generateStaticParams() {
+  const apartments = await getListedApartments();
   return apartments.map((a) => ({ slug: a.slug }));
 }
 
 export async function generateMetadata({ params }: PageProps<"/apartments/[slug]">): Promise<Metadata> {
-  const a = getApartment((await params).slug);
+  const a = await getListedApartment((await params).slug);
   if (!a) return {};
   return {
     title: `${a.name}, ${a.area}`,
     description: a.summary,
-    openGraph: { images: [{ url: a.images[0].src }] },
+    openGraph: a.images[0] ? { images: [{ url: a.images[0].src }] } : undefined,
   };
 }
 
 export default async function ApartmentPage({ params }: PageProps<"/apartments/[slug]">) {
-  const a = getApartment((await params).slug);
+  const a = await getListedApartment((await params).slug);
   if (!a) notFound();
 
   return (

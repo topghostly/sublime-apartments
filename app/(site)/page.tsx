@@ -11,11 +11,13 @@ import {
   Intro,
   Location,
 } from "@/components/home/sections";
-import { apartments } from "@/content/apartments";
+import { getListedApartments } from "@/lib/data/apartments";
 import { blogPosts } from "@/content/blog";
 
-export default function Home() {
-  const residence = apartments[0];
+export default async function Home() {
+  const apartments = await getListedApartments();
+  // The featured apartment: the first one listed. Its sections hide if none is listed yet.
+  const featured = apartments[0];
   const bookable = apartments.map(({ slug, name, maxGuests, minNights, booked }) => ({
     slug,
     name,
@@ -30,14 +32,18 @@ export default function Home() {
       <Container className="relative z-10 -mt-24 md:-mt-28">
         <BookingBar apartments={bookable} className="shadow-[0_30px_80px_-30px_rgb(0_0_0/0.45)]" />
       </Container>
-      <Intro apartment={residence} />
-      <Gallery apartment={residence} />
-      <Amenities apartment={residence} />
-      <Catalog apartments={apartments} />
+      {featured && (
+        <>
+          <Intro apartment={featured} />
+          <Gallery apartment={featured} />
+          <Amenities apartment={featured} />
+          <Catalog apartments={apartments} />
+        </>
+      )}
       <HowItWorks />
       <Location />
       <BlogTeaser posts={blogPosts} />
-      <ClosingCta apartment={residence} />
+      {featured && <ClosingCta />}
     </>
   );
 }

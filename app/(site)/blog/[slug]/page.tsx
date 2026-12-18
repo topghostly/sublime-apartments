@@ -73,6 +73,7 @@ export default async function BlogPostPage({ params }: PageProps<"/blog/[slug]">
         </header>
         <div className="relative mt-12 aspect-[4/3] overflow-hidden bg-surface md:mt-16 md:aspect-[16/9]">
           <Image
+            draggable={false}
             src={post.cover.src}
             alt={post.cover.alt}
             fill
@@ -104,8 +105,8 @@ export default async function BlogPostPage({ params }: PageProps<"/blog/[slug]">
               <p className="mr-auto max-w-[36ch] text-[0.9375rem]">
                 Planning a stay in Lekki? We are happy to help with dates and plans.
               </p>
-              <Button href={`/apartments/the-residence`} size="sm">
-                See the apartment
+              <Button href="/apartments" size="sm">
+                See the apartments
               </Button>
             </div>
           </div>

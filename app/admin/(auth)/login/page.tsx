@@ -1,30 +1,22 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import { redirect } from "next/navigation";
 import { AuthCard } from "@/components/admin/auth-card";
 import { PasskeyButton } from "@/components/admin/passkey-button";
+import { getCurrentUser } from "@/lib/auth/session";
 
 export const metadata: Metadata = { title: "Sign in" };
 
-export default function Login() {
+export default async function Login() {
+  if (await getCurrentUser()) redirect("/admin");
   return (
     <AuthCard
       title="Sign in to the admin"
       intro="Use the passkey on your phone or computer. Your device asks for Face ID, your fingerprint or your screen lock."
       foot={
-        <>First time? Open the setup link you were sent. Lost your phone? Ask another admin for a new link.</>
+        <>First time? Open the setup link you were sent. Lost your phone? Ask the owner for a new link.</>
       }
     >
-      <PasskeyButton
-        previewNote="Your device would show your Sublime passkey. Confirm with Face ID, your fingerprint or screen lock, and you're in."
-        after={
-          <Link
-            href="/admin"
-            className="text-ink underline decoration-1 underline-offset-4 hover:no-underline"
-          >
-            Open the preview dashboard
-          </Link>
-        }
-      >
+      <PasskeyButton mode={{ kind: "sign-in" }} done="/admin">
         Sign in with a passkey
       </PasskeyButton>
     </AuthCard>

@@ -1,9 +1,11 @@
 import { z } from "zod";
 import type { AmenityIcon } from "@/content/types";
 import { BLOCK_REASONS, type AdminBooking } from "./types";
+import { ALL_PERMISSIONS, type Permission } from "@/lib/auth/permissions";
+import { parseNaira } from "@/lib/money";
 
-// One schema per form. The preview's server actions validate with these today;
-// the connected version writes to Sanity and Neon after the same check.
+// One schema per form. Server actions validate with these before writing to Neon.
+// Amounts are typed in naira and come out of these schemas in kobo.
 
 export const AMENITY_OPTIONS: { icon: AmenityIcon; label: string }[] = [
   { icon: "power", label: "24-hour power" },
@@ -31,6 +33,27 @@ export function slugify(name: string): string {
     .replace(/^-+|-+$/g, "");
 }
 
+/**
+ * The web address made from an apartment's name and area, so two 2-bedrooms in different
+ * areas never share one: "2-Bedroom Apartment", "Lekki Phase 1" → 2-bedroom-apartment-lekki-phase-1.
+ * The area is left out when the name already says it.
+ */
+export function slugFor(name: string, area: string): string {
+  const n = slugify(name);
+  const where = slugify(area);
+  if (!where || `-${n}-`.includes(`-${where}-`)) return n;
+  return n ? `${n}-${where}` : where;
+}
+
+/** `base` if no other apartment uses it, otherwise the first free base-2, base-3 and so on. */
+export function freeSlug(base: string, taken: Iterable<string>): string {
+  const used = new Set(taken);
+  if (!base || !used.has(base)) return base;
+  let i = 2;
+  while (used.has(`${base}-${i}`)) i++;
+  return `${base}-${i}`;
+}
+
 const text = (min: number, max: number, label: string) =>
   z
     .string()
@@ -45,6 +68,20 @@ const text = (min: number, max: number, label: string) =>
 
 const whole = (min: number, max: number, message: string) =>
   z.coerce.number({ error: message }).int(message).min(min, message).max(max, message);
+
+/** An amount typed in naira ("150,000" or "₦150,000.50"), between `min` and `max` naira. Gives kobo. */
+const money = (min: number, max: number, message: string) =>
+  z.union([z.string(), z.number()]).transform((v, ctx) => {
+    const k = parseNaira(String(v));
+    if (k === null || k < min * 100 || k > max * 100) {
+      ctx.addIssue({ code: "custom", message });
+      return z.NEVER;
+    }
+    return k;
+  });
+
+const optionalText = (max: number, label: string) =>
+  z.string().trim().max(max, `Keep ${label} under ${max} characters.`).optional();
 
 const icsLink = z
   .string()
@@ -70,14 +107,17 @@ export const apartmentSchema = z.object({
   slug: z
     .string()
     .trim()
-    .regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, "Use lowercase letters, numbers and dashes, like the-residence."),
+    .regex(
+      /^[a-z0-9]+(-[a-z0-9]+)*$/,
+      "Use lowercase letters, numbers and dashes, like 2-bedroom-lekki-phase-1.",
+    ),
   area: text(1, 60, "the area"),
   tagline: text(1, 80, "a tagline"),
   summary: text(20, 200, "the summary"),
   description: text(40, 4000, "the description"),
-  pricePerNight: whole(1_000, 10_000_000, "Enter the nightly price in naira, for example 150000."),
-  cleaningFee: whole(0, 1_000_000, "Enter the cleaning fee in naira, or 0."),
-  cautionFee: whole(0, 5_000_000, "Enter the caution deposit in naira, or 0."),
+  pricePerNight: money(1_000, 10_000_000, "Enter the nightly price in naira, for example 150000."),
+  cleaningFee: money(0, 1_000_000, "Enter the cleaning fee in naira, or 0."),
+  cautionFee: money(0, 5_000_000, "Enter the caution deposit in naira, or 0."),
   minNights: whole(1, 30, "Minimum stay is between 1 and 30 nights."),
   maxGuests: whole(1, 20, "Guests must be between 1 and 20."),
   bedrooms: whole(0, 10, "Bedrooms must be between 0 (studio) and 10."),
@@ -93,8 +133,14 @@ export const apartmentSchema = z.object({
   icalUrl: icsLink.optional(),
   listed: checkbox,
   photos: z
-    .array(z.object({ name: z.string().min(1), alt: text(3, 150, "a short description of the photo") }))
-    .min(1, "Add at least one photo. The first one is the cover."),
+    .array(
+      z.object({
+        key: z.string().regex(/^apartments\/[\w-]+\/[\w.-]+$/, "Upload the photo again."),
+        alt: text(3, 150, "a short description of the photo"),
+      }),
+    )
+    .min(1, "Add at least one photo. The first one is the cover.")
+    .max(30, "Keep it to 30 photos or fewer."),
 });
 
 export type ApartmentInput = z.input<typeof apartmentSchema>;
@@ -117,13 +163,60 @@ export function clashingBooking(
   return bookings.find(
     (b) =>
       b.status !== "cancelled" &&
+      !b.holdExpired &&
       b.apartment === range.apartment &&
       b.checkIn < range.to &&
       range.from < b.checkOut,
   );
 }
 
+/** Booking sources the admin can enter. Website bookings come from the site; Airbnb from its calendar. */
+export const ADMIN_BOOKING_SOURCES = ["whatsapp", "phone"] as const;
+
+export const newBookingSchema = z
+  .object({
+    apartment: z.string().min(1, "Pick an apartment."),
+    checkIn: z.iso.date("Pick the check-in date."),
+    checkOut: z.iso.date("Pick the check-out date."),
+    guests: whole(1, 20, "Guests must be between 1 and 20."),
+    guestName: text(2, 80, "the guest's name"),
+    guestPhone: z
+      .string()
+      .trim()
+      .refine((v) => /^\+?[\d\s()-]{7,20}$/.test(v) && v.replace(/\D/g, "").length >= 7, {
+        message: "Enter a phone number with the country code, like +234 803 000 0000.",
+      }),
+    guestEmail: z
+      .union([
+        z.literal(""),
+        z.string().trim().toLowerCase().pipe(z.email("Enter an email address, or leave it empty.")),
+      ])
+      .optional(),
+    source: z.enum(ADMIN_BOOKING_SOURCES),
+    /** Empty means the usual price: nights × nightly rate, plus cleaning. */
+    total: z
+      .union([z.literal(""), money(0, 100_000_000, "Enter the agreed total in naira, like 470000.")])
+      .optional(),
+    note: optionalText(500, "the note"),
+  })
+  .refine((v) => v.checkIn < v.checkOut, {
+    message: "Check-out must be after check-in.",
+    path: ["checkOut"],
+  });
+
+export const MANUAL_PAYMENT_METHODS = ["transfer", "cash", "card"] as const;
+
+export const paymentSchema = z.object({
+  ref: z.string().regex(/^SA-\d+$/, "That booking no longer exists."),
+  amount: money(1, 100_000_000, "Enter the amount received in naira, like 200000."),
+  method: z.enum(MANUAL_PAYMENT_METHODS, "Pick how it was paid."),
+  reference: optionalText(80, "the reference"),
+  receivedOn: z.iso.date("Pick the day it was received."),
+  note: optionalText(200, "the note"),
+});
+
 export const inviteSchema = z.object({
   name: text(1, 60, "their name"),
-  email: z.email("Enter an email address, like name@example.com."),
+  email: z.string().trim().toLowerCase().pipe(z.email("Enter an email address, like name@example.com.")),
+  permissions: z.array(z.enum(ALL_PERMISSIONS as [Permission, ...Permission[]])).default([]),
 });

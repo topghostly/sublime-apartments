@@ -7,10 +7,10 @@ type Facts = Pick<Apartment, "bedrooms" | "bathrooms" | "maxGuests" | "sizeSqm">
 /** Bedrooms, bathrooms, guests and size, each with an icon. */
 export function ApartmentFacts({ apartment, className = "" }: { apartment: Facts; className?: string }) {
   const items = [
-    { icon: BedDouble, label: plural(apartment.bedrooms, "bedroom") },
+    { icon: BedDouble, label: apartment.bedrooms ? plural(apartment.bedrooms, "bedroom") : "Studio" },
     { icon: Bath, label: plural(apartment.bathrooms, "bathroom") },
     { icon: Users, label: `Up to ${apartment.maxGuests} guests` },
-    { icon: Ruler, label: `${apartment.sizeSqm} m²` },
+    ...(apartment.sizeSqm ? [{ icon: Ruler, label: `${apartment.sizeSqm} m²` }] : []),
   ];
   return (
     <ul className={`flex flex-wrap gap-x-6 gap-y-2 text-[0.9375rem] ${className}`}>

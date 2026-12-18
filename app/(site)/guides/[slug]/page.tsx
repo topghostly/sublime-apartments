@@ -70,6 +70,7 @@ export default async function GuidePage({ params }: PageProps<"/guides/[slug]">)
         </header>
         <div className="relative mt-12 aspect-[4/3] overflow-hidden bg-surface md:mt-16 md:aspect-[16/9]">
           <Image
+            draggable={false}
             src={guide.cover.src}
             alt={guide.cover.alt}
             fill

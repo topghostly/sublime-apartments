@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
 import {
   ArrowUpRight,
   Building2,
@@ -17,21 +18,34 @@ import {
 } from "lucide-react";
 import { LogoMark } from "@/components/logo";
 import { MenuIcon } from "@/components/site-header";
+import { signOut } from "@/app/admin/auth-actions";
+import { can, type Access, type Permission } from "@/lib/auth/permissions";
 import { Initials } from "./ui";
 
-type Item = { href: string; label: string; icon: LucideIcon; count?: number };
+type Item = { href: string; label: string; icon: LucideIcon; count?: number; need?: Permission };
 
 export type NavCounts = { enquiries: number; awaiting: number };
+export type NavUser = Access & { name: string; viaMasterKey: boolean };
 
-const items = (c: NavCounts): Item[] => [
-  { href: "/admin", label: "Overview", icon: LayoutGrid },
-  { href: "/admin/bookings", label: "Bookings", icon: CalendarCheck, count: c.awaiting },
-  { href: "/admin/enquiries", label: "Enquiries", icon: Inbox, count: c.enquiries },
-  { href: "/admin/calendar", label: "Calendar", icon: CalendarDays },
-  { href: "/admin/apartments", label: "Apartments", icon: Building2 },
-  { href: "/admin/blog", label: "Blog", icon: PenLine },
-  { href: "/admin/team", label: "Team", icon: Users },
-];
+/** Only the areas this person may open. */
+const items = (c: NavCounts, access: Access): Item[] =>
+  (
+    [
+      { href: "/admin", label: "Overview", icon: LayoutGrid },
+      {
+        href: "/admin/bookings",
+        label: "Bookings",
+        icon: CalendarCheck,
+        count: c.awaiting,
+        need: "bookings",
+      },
+      { href: "/admin/enquiries", label: "Enquiries", icon: Inbox, count: c.enquiries, need: "enquiries" },
+      { href: "/admin/calendar", label: "Calendar", icon: CalendarDays, need: "bookings" },
+      { href: "/admin/apartments", label: "Apartments", icon: Building2, need: "apartments" },
+      { href: "/admin/blog", label: "Blog", icon: PenLine, need: "blog" },
+      { href: "/admin/team", label: "Team", icon: Users, need: "team" },
+    ] satisfies Item[]
+  ).filter((i) => !i.need || can(access, i.need));
 
 function useActive() {
   const pathname = usePathname();
@@ -40,17 +54,19 @@ function useActive() {
 
 function NavList({
   counts,
+  access,
   onNavigate,
   large = false,
 }: {
   counts: NavCounts;
+  access: Access;
   onNavigate?: () => void;
   large?: boolean;
 }) {
   const isActive = useActive();
   return (
     <ul className={large ? "divide-y divide-line border-y border-line" : "space-y-0.5"}>
-      {items(counts).map(({ href, label, icon: Icon, count }) => (
+      {items(counts, access).map(({ href, label, icon: Icon, count }) => (
         <li key={href}>
           <Link
             href={href}
@@ -92,7 +108,14 @@ function Brand() {
   );
 }
 
-function Footer({ user, onNavigate }: { user: { name: string; email: string }; onNavigate?: () => void }) {
+function Footer({ user, onNavigate }: { user: NavUser; onNavigate?: () => void }) {
+  const router = useRouter();
+  const [leaving, startLeaving] = useTransition();
+  const leave = () =>
+    startLeaving(async () => {
+      await signOut();
+      router.replace("/admin/login");
+    });
   return (
     <div className="space-y-1 border-t border-line pt-4">
       <Link
@@ -110,21 +133,25 @@ function Footer({ user, onNavigate }: { user: { name: string; email: string }; o
         <Initials name={user.name} />
         <span className="min-w-0 flex-1">
           <span className="block truncate text-[0.9375rem]">{user.name}</span>
-          <span className="block truncate text-[0.8125rem] text-muted">Your passkeys</span>
+          <span className="block truncate text-[0.8125rem] text-muted">
+            {user.viaMasterKey ? "Signed in with the master key" : "Your passkeys"}
+          </span>
         </span>
       </Link>
-      <Link
-        href="/admin/login"
-        className="flex h-10 items-center gap-3 rounded-[2px] px-3 text-[0.9375rem] text-ink/70 hover:bg-surface hover:text-ink"
+      <button
+        type="button"
+        onClick={leave}
+        disabled={leaving}
+        className="flex h-10 w-full items-center gap-3 rounded-[2px] px-3 text-left text-[0.9375rem] text-ink/70 hover:bg-surface hover:text-ink disabled:opacity-60"
       >
         <LogOut aria-hidden="true" strokeWidth={1.5} className="size-[1.125rem]" />
-        Sign out
-      </Link>
+        {leaving ? "Signing out…" : "Sign out"}
+      </button>
     </div>
   );
 }
 
-export function AdminNav({ counts, user }: { counts: NavCounts; user: { name: string; email: string } }) {
+export function AdminNav({ counts, user }: { counts: NavCounts; user: NavUser }) {
   const [open, setOpen] = useState(false);
 
   useEffect(() => {
@@ -142,7 +169,7 @@ export function AdminNav({ counts, user }: { counts: NavCounts; user: { name: st
           <Brand />
         </div>
         <nav aria-label="Admin" className="mt-10 flex-1">
-          <NavList counts={counts} />
+          <NavList counts={counts} access={user} />
         </nav>
         <Footer user={user} />
       </aside>
@@ -173,7 +200,7 @@ export function AdminNav({ counts, user }: { counts: NavCounts; user: { name: st
         ].join(" ")}
       >
         <nav aria-label="Admin">
-          <NavList counts={counts} large onNavigate={() => setOpen(false)} />
+          <NavList counts={counts} access={user} large onNavigate={() => setOpen(false)} />
         </nav>
         <div className="mt-8">
           <Footer user={user} onNavigate={() => setOpen(false)} />

@@ -52,6 +52,7 @@ export function BlockContent({ blocks }: { blocks: BlogBlock[] }) {
               <figure key={i}>
                 <div className="relative aspect-[3/2] overflow-hidden bg-surface">
                   <Image
+                    draggable={false}
                     src={b.src}
                     alt={b.alt}
                     fill

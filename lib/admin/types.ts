@@ -1,11 +1,14 @@
-// Shapes the admin reads. Sample data now (lib/admin/demo.ts), Neon tables later.
+// Shapes the admin reads, mapped from the Neon tables in lib/data/admin.ts.
+// lib/admin/demo.ts holds the same shapes as fixtures for tests and the seed script.
 
 export type BookingStatus = "confirmed" | "awaiting-payment" | "cancelled";
-export type BookingSource = "website" | "whatsapp" | "airbnb";
+export type BookingSource = "website" | "whatsapp" | "phone" | "airbnb";
 
 export type AdminBooking = {
   ref: string;
+  /** Apartment slug. */
   apartment: string;
+  apartmentName?: string;
   /** `yyyy-mm-dd`; `checkOut` is exclusive. */
   checkIn: string;
   checkOut: string;
@@ -15,11 +18,28 @@ export type AdminBooking = {
   status: BookingStatus;
   /** Airbnb's calendar feed carries no guest details, so Airbnb stays have none. */
   guest?: { name: string; phone: string; email?: string };
+  /** In kobo. Airbnb stays have none: Airbnb takes the payment. */
   total?: number;
-  paid?: number;
-  /** Paystack reference, once phase 2 payments are on. */
-  paymentRef?: string;
+  /** Sum of the booking's payments, in kobo. */
+  paid: number;
+  /** Unpaid bookings hold their dates until then (ISO time). Cleared once money comes in. */
+  holdUntil?: string;
+  /** The hold ran out with nothing paid: the dates are free again. Worked out by the database. */
+  holdExpired?: boolean;
   createdAt: string;
+  note?: string;
+};
+
+export type PaymentMethod = "transfer" | "cash" | "card" | "paystack";
+
+export type Payment = {
+  id: string;
+  /** In kobo. */
+  amount: number;
+  method: PaymentMethod;
+  reference?: string;
+  receivedAt: string;
+  recordedBy?: string;
   note?: string;
 };
 

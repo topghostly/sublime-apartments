@@ -4,7 +4,7 @@ export const site = {
   domain: "sublimeapartments.ng",
   url: "https://sublimeapartments.ng",
   description:
-    "A quiet, fully serviced two-bedroom apartment in Lekki, Lagos. Book direct for the best rate.",
+    "Serviced shortlet apartments in Lekki Phase 1, Lagos, with steady power, fast Wi-Fi and a host who picks up. Book direct for the best rate.",
   phone: "+234 800 000 0000",
   /** Digits only, for wa.me links. */
   whatsapp: "2348000000000",

@@ -10,8 +10,7 @@ const columns = [
     title: "Stay",
     links: [
       { href: "/apartments", label: "All apartments" },
-      { href: "/apartments/the-residence", label: "The Residence" },
-      { href: "/apartments/the-residence#availability", label: "Availability" },
+      { href: "/apartments", label: "Check availability" },
     ],
   },
   {

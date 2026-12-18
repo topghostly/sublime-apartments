@@ -37,6 +37,12 @@ export function AdminCalendar({ apartment, today, startMonth, site, airbnb, bloc
   const wide = useMediaQuery("(min-width: 1024px)");
   const [range, setRange] = useState<PickerRange | undefined>();
   const { state, pending, onSubmit } = useFormAction(blockDates);
+  // Once the block is saved the calendar redraws with it; clear the picked nights.
+  const [handled, setHandled] = useState(state);
+  if (handled !== state) {
+    setHandled(state);
+    if (state.status === "saved") setRange(undefined);
+  }
 
   const taken = [...bookedMatchers(site), ...bookedMatchers(airbnb), ...bookedMatchers(blocked)];
   const from = range?.from ? toIso(range.from) : undefined;

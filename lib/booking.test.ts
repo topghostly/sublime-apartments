@@ -1,10 +1,18 @@
 import { describe, expect, it } from "vitest";
-import { isAvailable, nightsBetween, parseBooking, quote, whatsappUrl } from "./booking";
+import {
+  bookedEverywhere,
+  isAvailable,
+  nightsBetween,
+  parseBooking,
+  quote,
+  stayFit,
+  whatsappUrl,
+} from "./booking";
 import type { Apartment } from "@/content/types";
 
 const apt = {
-  slug: "the-residence",
-  name: "The Residence",
+  slug: "2-bedroom-lekki-phase-1",
+  name: "2-Bedroom Apartment",
   pricePerNight: 85000,
   cleaningFee: 15000,
   minNights: 2,
@@ -93,14 +101,47 @@ describe("whatsappUrl", () => {
     });
     expect(url.startsWith("https://wa.me/2348000000000?text=")).toBe(true);
     const text = decodeURIComponent(url.split("?text=")[1]);
-    expect(text).toContain("The Residence");
+    expect(text).toContain("2-Bedroom Apartment");
     expect(text).toContain("Sat 19 Dec 2026");
     expect(text).toContain("Tue 22 Dec 2026");
     expect(text).toContain("2 guests");
   });
   it("still works without dates", () => {
     const text = decodeURIComponent(whatsappUrl("2348000000000", apt, { guests: 1 }).split("?text=")[1]);
-    expect(text).toContain("The Residence");
+    expect(text).toContain("2-Bedroom Apartment");
     expect(text).toContain("1 guest");
+  });
+});
+
+describe("searching across apartments", () => {
+  it("says whether an apartment fits, and why not", () => {
+    const stay = { checkIn: "2027-03-10", checkOut: "2027-03-13", guests: 2 };
+    const free = { ...apt, booked: [] };
+    const fit = stayFit(free, stay);
+    expect(fit?.free).toBe(true);
+    expect(stayFit(apt, { ...stay, guests: apt.maxGuests + 1 })).toEqual({
+      free: false,
+      reason: `Sleeps up to ${apt.maxGuests} guests`,
+    });
+    expect(stayFit({ ...apt, booked: [{ from: "2027-03-12", to: "2027-03-14" }] }, stay)).toEqual({
+      free: false,
+      reason: "Booked on some of those nights",
+    });
+    expect(stayFit({ ...free, minNights: 5 }, stay)).toEqual({
+      free: false,
+      reason: "Minimum stay is 5 nights",
+    });
+    expect(stayFit(apt, { guests: 2 })).toBeNull();
+  });
+
+  it("greys out only the nights every apartment is booked", () => {
+    const a = [{ from: "2027-03-01", to: "2027-03-05" }];
+    const b = [
+      { from: "2027-03-03", to: "2027-03-04" },
+      { from: "2027-03-04", to: "2027-03-08" },
+    ];
+    expect(bookedEverywhere([a, b])).toEqual([{ from: "2027-03-03", to: "2027-03-05" }]);
+    expect(bookedEverywhere([a, []])).toEqual([]);
+    expect(bookedEverywhere([])).toEqual([]);
   });
 });

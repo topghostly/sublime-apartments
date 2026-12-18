@@ -78,6 +78,8 @@ const toneFor: Record<string, Tone> = {
   Confirmed: "ok",
   "In the apartment": "ink",
   "Awaiting payment": "warn",
+  "Deposit paid": "warn",
+  "Hold expired": "bad",
   Completed: "muted",
   Cancelled: "bad",
   New: "warn",
@@ -88,6 +90,7 @@ const toneFor: Record<string, Tone> = {
   Disabled: "muted",
   Listed: "ok",
   Hidden: "muted",
+  Archived: "muted",
   Published: "ok",
 };
 

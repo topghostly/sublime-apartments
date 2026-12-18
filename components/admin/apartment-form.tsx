@@ -1,17 +1,46 @@
 "use client";
 
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
-import { ArrowLeft, ArrowRight, ImagePlus, Plus, X } from "lucide-react";
-import { saveApartment } from "@/app/admin/actions";
+import { ArrowLeft, ArrowRight, CircleAlert, ImagePlus, Plus, RotateCcw, X } from "lucide-react";
+import { requestPhotoUpload, saveApartment } from "@/app/admin/actions";
 import { amenityIcons } from "@/components/apartments/amenity-icon";
 import { Button } from "@/components/ui/button";
-import { AMENITY_OPTIONS, slugify } from "@/lib/admin/schemas";
+import { FadeImage } from "@/components/ui/fade-image";
+import { AMENITY_OPTIONS, freeSlug, slugFor } from "@/lib/admin/schemas";
 import type { Apartment, AmenityIcon } from "@/content/types";
 import { Field, FormMessage, SubmitButton, inputClass, invalidProps, useFormAction } from "./form-kit";
+import { nairaInput } from "@/lib/money";
 
-type Photo = { key: string; name: string; alt: string; url: string };
+type Photo = {
+  /** Stable id for React. */
+  id: string;
+  name: string;
+  alt: string;
+  /** What the browser shows: a local preview while uploading, then the stored photo. */
+  url: string;
+  /** Object key in the photo bucket, once uploaded. */
+  key?: string;
+  status: "uploading" | "done" | "error";
+  file?: File;
+};
 
-const MAX_MB = 15;
+const MAX_MB = 25;
+/** Photos are resized in the browser before upload: plenty for a full-screen gallery. */
+const MAX_EDGE = 2400;
+
+/** Shrinks a photo to WebP in the browser, so an 8 MB phone photo uploads as about 400 KB. */
+async function toWebp(file: File): Promise<Blob> {
+  const bitmap = await createImageBitmap(file, { imageOrientation: "from-image" });
+  const scale = Math.min(1, MAX_EDGE / Math.max(bitmap.width, bitmap.height));
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.round(bitmap.width * scale);
+  canvas.height = Math.round(bitmap.height * scale);
+  canvas.getContext("2d")!.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  bitmap.close();
+  const blob = await new Promise<Blob | null>((r) => canvas.toBlob(r, "image/webp", 0.82));
+  if (!blob) throw new Error("Could not convert the photo.");
+  return blob;
+}
 const ACCEPT = "image/jpeg,image/png,image/webp,image/heic";
 const AREAS = ["Lekki Phase 1", "Ikoyi", "Victoria Island", "Oniru", "Ikate", "Banana Island"];
 const CHECK_IN = ["From 12 noon", "From 1pm", "From 2pm", "From 3pm", "From 4pm"];
@@ -30,11 +59,17 @@ function Section({ title, hint, children }: { title: string; hint?: ReactNode; c
 }
 
 /**
- * Add or edit an apartment. Posts to `saveApartment`, which checks everything the
- * connected version will. Photos stay in the browser in the preview: only their
- * names and descriptions are sent.
+ * Add or edit an apartment. Photos upload straight to storage as soon as they are added
+ * (resized first); saving sends their keys and descriptions to `saveApartment`.
  */
-export function ApartmentForm({ apartment }: { apartment?: Apartment }) {
+export function ApartmentForm({
+  apartment,
+  taken,
+}: {
+  apartment?: Apartment;
+  /** Web addresses other apartments use, archived ones included, with their names. */
+  taken: { slug: string; name: string }[];
+}) {
   const editing = !!apartment;
   const { state, pending, onSubmit, formRef } = useFormAction(saveApartment);
   const e = state.errors ?? {};
@@ -42,11 +77,35 @@ export function ApartmentForm({ apartment }: { apartment?: Apartment }) {
   const [name, setName] = useState(apartment?.name ?? "");
   const [slug, setSlug] = useState(apartment?.slug ?? "");
   const [slugTouched, setSlugTouched] = useState(editing);
+  const [area, setArea] = useState(apartment?.area ?? "");
+
+  // The address follows the name and area, moving to the next free one if it is taken,
+  // until someone types their own. A live apartment keeps its address unless changed by hand.
+  const usedBy = new Map(taken.map((t) => [t.slug, t.name]));
+  const base = slugFor(name, area);
+  const suggested = freeSlug(base, usedBy.keys());
+  const shownSlug = slugTouched ? slug : suggested;
+  const clashWith = usedBy.get(shownSlug.trim());
+  const slugError =
+    e.slug ??
+    (clashWith
+      ? `${clashWith} already uses this address. ${freeSlug(shownSlug.trim(), usedBy.keys())} is free.`
+      : undefined);
   const [summary, setSummary] = useState(apartment?.summary ?? "");
   const [rules, setRules] = useState<string[]>(apartment?.houseRules ?? [""]);
   const [photos, setPhotos] = useState<Photo[]>(
-    apartment?.images.map((img) => ({ key: img.src, name: img.src, alt: img.alt, url: img.src })) ?? [],
+    apartment?.images.map((img) => ({
+      id: img.key ?? img.src,
+      key: img.key,
+      name: img.alt,
+      alt: img.alt,
+      url: img.src,
+      status: "done" as const,
+    })) ?? [],
   );
+  // New apartments upload into a folder of their own before they have an id.
+  const [folder] = useState(() => apartment?.id ?? crypto.randomUUID());
+  const uploading = photos.some((p) => p.status === "uploading");
   const [photoNote, setPhotoNote] = useState("");
   const [dragging, setDragging] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
@@ -59,6 +118,27 @@ export function ApartmentForm({ apartment }: { apartment?: Apartment }) {
     return () => made.forEach((u) => URL.revokeObjectURL(u));
   }, []);
 
+  const update = (id: string, change: Partial<Photo>) =>
+    setPhotos((all) => all.map((x) => (x.id === id ? { ...x, ...change } : x)));
+
+  const upload = async (photo: Photo) => {
+    update(photo.id, { status: "uploading" });
+    try {
+      const body = await toWebp(photo.file!);
+      const target = await requestPhotoUpload("image/webp", folder);
+      if (!target.ok) throw new Error(target.message);
+      const res = await fetch(target.url, {
+        method: "PUT",
+        body,
+        headers: { "Content-Type": "image/webp" },
+      });
+      if (!res.ok) throw new Error(`Upload failed (${res.status})`);
+      update(photo.id, { status: "done", key: target.key });
+    } catch {
+      update(photo.id, { status: "error" });
+    }
+  };
+
   const addFiles = (files: FileList | null) => {
     if (!files) return;
     const ok: Photo[] = [];
@@ -70,9 +150,10 @@ export function ApartmentForm({ apartment }: { apartment?: Apartment }) {
       }
       const url = URL.createObjectURL(f);
       urls.current.add(url);
-      ok.push({ key: `${f.name}-${f.lastModified}-${Math.random()}`, name: f.name, alt: "", url });
+      ok.push({ id: crypto.randomUUID(), name: f.name, alt: "", url, status: "uploading", file: f });
     }
     setPhotos((p) => [...p, ...ok]);
+    ok.forEach(upload);
     setPhotoNote(
       skipped.length
         ? `Skipped ${skipped.join(", ")}: use JPG, PNG, WebP or HEIC files under ${MAX_MB} MB.`
@@ -114,8 +195,9 @@ export function ApartmentForm({ apartment }: { apartment?: Apartment }) {
       <input
         type="hidden"
         name="photos"
-        value={JSON.stringify(photos.map(({ name, alt }) => ({ name, alt })))}
+        value={JSON.stringify(photos.filter((p) => p.key).map(({ key, alt }) => ({ key, alt })))}
       />
+      {apartment?.id && <input type="hidden" name="id" value={apartment.id} />}
 
       <Section
         title="The basics"
@@ -126,37 +208,11 @@ export function ApartmentForm({ apartment }: { apartment?: Apartment }) {
             id="name"
             name="name"
             value={name}
-            onChange={(ev) => {
-              setName(ev.target.value);
-              if (!slugTouched) setSlug(slugify(ev.target.value));
-            }}
-            placeholder="The Residence"
+            onChange={(ev) => setName(ev.target.value)}
+            placeholder="2-Bedroom Apartment"
             className={inputClass}
             {...invalidProps("name", e.name)}
           />
-        </Field>
-        <Field
-          label="Web address"
-          name="slug"
-          error={e.slug}
-          hint="Made from the name. Change it only before the apartment goes live."
-        >
-          <div className="relative flex items-stretch after:pointer-events-none after:absolute after:inset-0 after:shadow-[inset_0_0_0_1px_var(--color-line)] focus-within:after:shadow-[inset_0_0_0_1px_var(--color-ink)] has-[[aria-invalid=true]]:after:shadow-[inset_0_0_0_1px_var(--color-bad)]">
-            <span className="hidden items-center bg-surface px-3 text-[0.875rem] whitespace-nowrap text-muted sm:flex">
-              sublimeapartments.ng/apartments/
-            </span>
-            <input
-              id="slug"
-              name="slug"
-              value={slug}
-              onChange={(ev) => {
-                setSlugTouched(true);
-                setSlug(ev.target.value);
-              }}
-              className={`${inputClass} shadow-none focus:shadow-none`}
-              {...invalidProps("slug", e.slug)}
-            />
-          </div>
         </Field>
         <div className="grid gap-5 sm:grid-cols-2">
           <Field label="Area" name="area" error={e.area}>
@@ -164,7 +220,8 @@ export function ApartmentForm({ apartment }: { apartment?: Apartment }) {
               id="area"
               name="area"
               list={`${uid}-areas`}
-              defaultValue={apartment?.area}
+              value={area}
+              onChange={(ev) => setArea(ev.target.value)}
               placeholder="Lekki Phase 1"
               className={inputClass}
               {...invalidProps("area", e.area)}
@@ -186,6 +243,44 @@ export function ApartmentForm({ apartment }: { apartment?: Apartment }) {
             />
           </Field>
         </div>
+        <Field
+          label="Web address"
+          name="slug"
+          error={slugError}
+          hint={
+            !slugTouched && suggested !== base
+              ? `${usedBy.get(base)} already uses ${base}, so this one gets ${suggested}. Adding the street to the name tells them apart for guests too.`
+              : editing
+                ? "Changing it breaks links already shared, like on WhatsApp."
+                : "Made from the name and area."
+          }
+        >
+          <div className="relative flex items-stretch after:pointer-events-none after:absolute after:inset-0 after:shadow-[inset_0_0_0_1px_var(--color-line)] focus-within:after:shadow-[inset_0_0_0_1px_var(--color-ink)] has-[[aria-invalid=true]]:after:shadow-[inset_0_0_0_1px_var(--color-bad)]">
+            <span className="hidden items-center bg-surface px-3 text-[0.875rem] whitespace-nowrap text-muted sm:flex">
+              sublimeapartments.ng/apartments/
+            </span>
+            <input
+              id="slug"
+              name="slug"
+              value={shownSlug}
+              onChange={(ev) => {
+                setSlugTouched(true);
+                setSlug(ev.target.value);
+              }}
+              className={`${inputClass} shadow-none focus:shadow-none`}
+              {...invalidProps("slug", slugError)}
+            />
+          </div>
+          {!editing && slugTouched && shownSlug !== suggested && (
+            <button
+              type="button"
+              onClick={() => setSlugTouched(false)}
+              className="mt-2 text-[0.8125rem] underline decoration-1 underline-offset-4 hover:no-underline"
+            >
+              Use {suggested || "the address made from the name"} instead
+            </button>
+          )}
+        </Field>
         <Field
           label="Summary"
           name="summary"
@@ -239,7 +334,7 @@ export function ApartmentForm({ apartment }: { apartment?: Apartment }) {
         >
           <ImagePlus aria-hidden="true" strokeWidth={1.25} className="size-8 text-muted" />
           <p className="text-[0.9375rem]">Drag photos here, or</p>
-          {/* No `name`: files never go to the server in the preview. */}
+          {/* No `name`: files upload straight to storage, never through the form. */}
           <input
             ref={fileInput}
             id="photo-files"
@@ -255,7 +350,9 @@ export function ApartmentForm({ apartment }: { apartment?: Apartment }) {
           <Button type="button" variant="outline" size="sm" onClick={() => fileInput.current?.click()}>
             Choose photos
           </Button>
-          <p className="text-[0.8125rem] text-muted">JPG, PNG, WebP or HEIC, up to {MAX_MB} MB each.</p>
+          <p className="text-[0.8125rem] text-muted">
+            JPG, PNG, WebP or HEIC, up to {MAX_MB} MB each. They are resized for the web as they upload.
+          </p>
         </div>
         <p role="status" className="text-[0.875rem] text-muted empty:hidden">
           {photoNote}
@@ -268,10 +365,51 @@ export function ApartmentForm({ apartment }: { apartment?: Apartment }) {
               const altError = e[`photos.${i}.alt`];
               const altId = `photo-alt-${i}`;
               return (
-                <li key={p.key} className="bg-surface">
-                  <div className="relative aspect-[4/3] overflow-hidden">
-                    {/* eslint-disable-next-line @next/next/no-img-element -- local previews before upload */}
-                    <img src={p.url} alt="" className="size-full object-cover" />
+                <li key={p.id} className="bg-surface">
+                  <div className="relative aspect-[4/3] overflow-hidden bg-surface-2">
+                    {p.url.startsWith("blob:") ? (
+                      // eslint-disable-next-line @next/next/no-img-element -- local preview while it uploads
+                      <img
+                        draggable={false}
+                        src={p.url}
+                        alt=""
+                        className={`size-full object-cover transition-[opacity,filter] duration-500 ${p.status === "uploading" ? "opacity-60 blur-[2px]" : ""}`}
+                      />
+                    ) : (
+                      // Stored photos come through next/image: small, cached thumbnails, not the
+                      // full file from the bucket each time the form opens.
+                      <FadeImage
+                        src={p.url}
+                        alt=""
+                        fill
+                        sizes="(min-width: 1280px) 20vw, (min-width: 640px) 40vw, 90vw"
+                        className="object-cover"
+                      />
+                    )}
+                    {p.status === "uploading" && (
+                      <span className="absolute inset-x-0 bottom-0 h-0.5 overflow-hidden bg-paper/50">
+                        <span className="block h-full w-1/3 animate-[upload-bar_1.2s_ease-in-out_infinite] bg-ink" />
+                        <span className="sr-only">Uploading {p.name}</span>
+                      </span>
+                    )}
+                    {p.status === "error" && (
+                      <div className="absolute inset-0 grid place-items-center bg-paper/85 p-4 text-center">
+                        <div>
+                          <p className="flex items-center justify-center gap-2 text-[0.875rem] text-bad">
+                            <CircleAlert aria-hidden="true" strokeWidth={1.5} className="size-4" />
+                            Didn&apos;t upload
+                          </p>
+                          <button
+                            type="button"
+                            onClick={() => upload(p)}
+                            className="mt-2 inline-flex items-center gap-1.5 text-[0.875rem] underline decoration-1 underline-offset-4 hover:no-underline"
+                          >
+                            <RotateCcw aria-hidden="true" strokeWidth={1.5} className="size-3.5" />
+                            Try again
+                          </button>
+                        </div>
+                      </div>
+                    )}
                     {i === 0 && (
                       <span className="absolute top-2 left-2 bg-ink px-2 py-1 text-[0.75rem] text-paper">
                         Cover
@@ -349,7 +487,7 @@ export function ApartmentForm({ apartment }: { apartment?: Apartment }) {
 
       <Section
         title="Prices"
-        hint="In naira. The total a guest sees is nightly price times nights, plus cleaning."
+        hint="In naira, with kobo after a point if needed. The total a guest sees is nightly price times nights, plus cleaning."
       >
         <div className="grid gap-5 sm:grid-cols-2">
           {(
@@ -367,12 +505,10 @@ export function ApartmentForm({ apartment }: { apartment?: Apartment }) {
                 <input
                   id={key}
                   name={key}
-                  type="number"
-                  inputMode="numeric"
-                  min={0}
-                  step={1000}
-                  defaultValue={value}
-                  className={`${inputClass} pl-8`}
+                  inputMode="decimal"
+                  autoComplete="off"
+                  defaultValue={value === undefined ? undefined : nairaInput(value)}
+                  className={`${inputClass} pl-8 tabular-nums`}
                   {...invalidProps(key, e[key])}
                 />
               </div>
@@ -509,6 +645,7 @@ export function ApartmentForm({ apartment }: { apartment?: Apartment }) {
             type="url"
             inputMode="url"
             placeholder="https://www.airbnb.com/calendar/ical/…"
+            defaultValue={apartment?.icalUrl}
             className={inputClass}
             {...invalidProps("icalUrl", e.icalUrl)}
           />
@@ -520,7 +657,7 @@ export function ApartmentForm({ apartment }: { apartment?: Apartment }) {
           <input
             type="checkbox"
             name="listed"
-            defaultChecked={editing}
+            defaultChecked={apartment?.listed ?? false}
             className="mt-0.5 size-4 accent-ink"
           />
           <span>
@@ -538,7 +675,13 @@ export function ApartmentForm({ apartment }: { apartment?: Apartment }) {
           <Button href="/admin/apartments" variant="outline">
             Cancel
           </Button>
-          <SubmitButton pending={pending}>{editing ? "Save changes" : "Add apartment"}</SubmitButton>
+          {uploading ? (
+            <Button type="button" disabled aria-disabled>
+              Waiting for photos…
+            </Button>
+          ) : (
+            <SubmitButton pending={pending}>{editing ? "Save changes" : "Add apartment"}</SubmitButton>
+          )}
         </div>
       </div>
     </form>

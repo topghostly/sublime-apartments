@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Empty, PageHead, Panel, StatusPill } from "@/components/admin/ui";
-import { demoEnquiries } from "@/lib/admin/demo";
+import { listEnquiries } from "@/lib/data/admin";
+import { requirePermission } from "@/lib/auth/session";
 import { stayLabel } from "@/lib/admin/bookings";
 import { lagosDateTime } from "@/lib/admin/time";
 import { requestTime } from "@/lib/admin/now";
@@ -11,8 +12,8 @@ export const metadata: Metadata = { title: "Enquiries" };
 const label = { new: "New", replied: "Replied", closed: "Closed" } as const;
 
 export default async function Enquiries() {
-  await requestTime();
-  const list = [...demoEnquiries].sort((a, b) => b.receivedAt.localeCompare(a.receivedAt));
+  await requirePermission("enquiries");
+  const [, list] = await Promise.all([requestTime(), listEnquiries()]);
 
   return (
     <>

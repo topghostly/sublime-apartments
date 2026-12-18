@@ -1,10 +1,8 @@
 const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
-/** `85000` → `"₦85,000"`. */
-export function naira(n: number): string {
-  return "₦" + Math.round(n).toLocaleString("en-NG");
-}
+/** Amounts are kobo: see lib/money.ts. Re-exported so pages keep one import for formatting. */
+export { naira } from "./money";
 
 /** Days since epoch for an ISO calendar date, or NaN if it is not a real date. */
 export function dayNumber(iso: string): number {

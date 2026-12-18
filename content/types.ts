@@ -1,6 +1,11 @@
 // Shaped like the future Sanity schemas (handoff v2, section 3).
 
-export type Img = { src: string; alt: string };
+export type Img = {
+  src: string;
+  alt: string;
+  /** Object key in the photo bucket, for photos uploaded from the admin. */
+  key?: string;
+};
 
 /** ISO calendar dates, `yyyy-mm-dd`. `to` is the check-out day and is exclusive. */
 export type DateRange = { from: string; to: string };
@@ -22,6 +27,8 @@ export type AmenityIcon =
 export type Amenity = { icon: AmenityIcon; label: string };
 
 export type Apartment = {
+  /** Database id; absent on the local sample in content/apartments.ts. */
+  id?: string;
   slug: string;
   name: string;
   area: string;
@@ -29,6 +36,7 @@ export type Apartment = {
   tagline: string;
   summary: string;
   description: string[];
+  /** In kobo, like every amount. See lib/money.ts. */
   pricePerNight: number;
   cleaningFee: number;
   cautionFee: number;
@@ -37,13 +45,19 @@ export type Apartment = {
   bedrooms: number;
   beds: number;
   bathrooms: number;
-  sizeSqm: number;
+  sizeSqm?: number;
   images: Img[];
   amenities: Amenity[];
   houseRules: string[];
   checkIn: string;
   checkOut: string;
-  /** Demo bookings until the Airbnb iCal feed is wired up. */
+  /** Airbnb calendar export link. Admin only. */
+  icalUrl?: string;
+  /** Shown on the website. */
+  listed?: boolean;
+  /** Retired in the admin: off the website, bookings kept. */
+  archived?: boolean;
+  /** Nights that can't be booked: live bookings and blocks. */
   booked: DateRange[];
 };
 

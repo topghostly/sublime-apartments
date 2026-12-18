@@ -24,9 +24,22 @@ export function AuthCard({
         <div className="mt-8">{children}</div>
       </div>
       {foot && <div className="mt-5 px-1 text-[0.875rem] leading-[1.6] text-muted">{foot}</div>}
-      <p className="mt-5 px-1 text-[0.8125rem] text-muted">
-        Preview: passkeys switch on once the site is on sublimeapartments.ng.
-      </p>
+    </div>
+  );
+}
+
+/** Shown in place of an auth card while it loads. */
+export function AuthCardSkeleton() {
+  return (
+    <div className="w-full max-w-[26rem]" role="status" aria-busy="true">
+      <span className="sr-only">Loading…</span>
+      <div className="bg-paper p-7 shadow-[inset_0_0_0_1px_var(--color-line)] md:p-9">
+        <span aria-hidden="true" className="skeleton block h-9 w-8 rounded-[2px]" />
+        <span aria-hidden="true" className="skeleton mt-8 block h-7 w-4/5 rounded-[2px]" />
+        <span aria-hidden="true" className="skeleton mt-4 block h-4 w-full rounded-[2px]" />
+        <span aria-hidden="true" className="skeleton mt-2 block h-4 w-3/5 rounded-[2px]" />
+        <span aria-hidden="true" className="skeleton mt-8 block h-12 w-full rounded-[2px]" />
+      </div>
     </div>
   );
 }

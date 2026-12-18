@@ -1,39 +1,51 @@
 import type { Metadata } from "next";
-import { RefreshCw, Unlock } from "lucide-react";
+import { Unlock } from "lucide-react";
 import { AdminCalendar } from "@/components/admin/admin-calendar";
 import { Empty, PageHead, Panel } from "@/components/admin/ui";
 import { QuickAction } from "@/components/admin/quick-action";
-import { demoBlocks, demoBookings } from "@/lib/admin/demo";
+import { listBlocks, listBookings } from "@/lib/data/admin";
+import { getAllApartments } from "@/lib/data/apartments";
+import { requirePermission } from "@/lib/auth/session";
 import { stayLabel } from "@/lib/admin/bookings";
 import { lagosToday } from "@/lib/admin/time";
 import { requestTime } from "@/lib/admin/now";
-import { apartments } from "@/content/apartments";
 
 export const metadata: Metadata = { title: "Calendar" };
 
 export default async function CalendarPage({ searchParams }: PageProps<"/admin/calendar">) {
-  const today = lagosToday(await requestTime());
-  const sp = await searchParams;
+  await requirePermission("bookings");
+  const [now, apartments, bookings, sp] = await Promise.all([
+    requestTime(),
+    getAllApartments(),
+    listBookings(),
+    searchParams,
+  ]);
+  const today = lagosToday(now);
   const month = typeof sp.month === "string" && /^\d{4}-\d{2}$/.test(sp.month) ? sp.month : today.slice(0, 7);
   const apartment = apartments.find((a) => a.slug === sp.apartment) ?? apartments[0];
+  if (!apartment) {
+    return (
+      <>
+        <PageHead title="Calendar" />
+        <Panel>
+          <Empty>Add an apartment first. Its calendar appears here.</Empty>
+        </Panel>
+      </>
+    );
+  }
 
-  const live = demoBookings.filter((b) => b.apartment === apartment.slug && b.status !== "cancelled");
+  // Expired holds are left out: their nights are open again.
+  const live = bookings.filter(
+    (b) => b.apartment === apartment.slug && b.status !== "cancelled" && !b.holdExpired,
+  );
   const range = (b: { checkIn: string; checkOut: string }) => ({ from: b.checkIn, to: b.checkOut });
-  const blocks = demoBlocks.filter((b) => b.apartment === apartment.slug);
+  const blocks = await listBlocks(apartment.slug);
 
   return (
     <>
       <PageHead
         title="Calendar"
-        description={
-          <span className="inline-flex flex-wrap items-center gap-x-2">
-            {apartment.name}.
-            <span className="inline-flex items-center gap-1.5">
-              <RefreshCw aria-hidden="true" strokeWidth={1.5} className="size-3.5" />
-              Airbnb calendar read 4 minutes ago.
-            </span>
-          </span>
-        }
+        description={`${apartment.name}. Pick free nights to block them; the website shows them as booked.`}
       />
       <AdminCalendar
         apartment={apartment.slug}
@@ -58,11 +70,7 @@ export default async function CalendarPage({ searchParams }: PageProps<"/admin/c
                   </p>
                   {b.note && <p className="mt-1 text-[0.875rem] text-muted">{b.note}</p>}
                 </div>
-                <QuickAction
-                  label="Unblock"
-                  icon={<Unlock />}
-                  done={`${stayLabel(b.from, b.to)} would open up again.`}
-                />
+                <QuickAction action="block.remove" target={b.id} label="Unblock" icon={<Unlock />} />
               </li>
             ))}
           </ul>

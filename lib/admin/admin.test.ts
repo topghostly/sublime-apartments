@@ -10,14 +10,24 @@ import {
   occupancy,
   owed,
   stayLabel,
+  statusAfterPayment,
   totalOwed,
   upcoming,
 } from "./bookings";
-import { apartmentSchema, blockSchema, clashingBooking, inviteSchema, slugify } from "./schemas";
+import {
+  apartmentSchema,
+  blockSchema,
+  clashingBooking,
+  freeSlug,
+  inviteSchema,
+  paymentSchema,
+  slugFor,
+  slugify,
+} from "./schemas";
 
 const b = (over: Partial<AdminBooking>): AdminBooking => ({
   ref: "SA-1",
-  apartment: "the-residence",
+  apartment: "2-bedroom-lekki-phase-1",
   checkIn: "2026-12-20",
   checkOut: "2026-12-23",
   guests: 2,
@@ -82,7 +92,22 @@ describe("booking views", () => {
     expect(displayStatus(list[1], "2026-12-18")).toBe("Confirmed");
     expect(displayStatus(list[3], "2026-12-18")).toBe("Completed");
     expect(displayStatus(list[4], "2026-12-18")).toBe("Cancelled");
-    expect(displayStatus(b({ status: "awaiting-payment" }), "2026-12-18")).toBe("Awaiting payment");
+    expect(displayStatus(b({ status: "awaiting-payment", paid: 0 }), "2026-12-18")).toBe("Awaiting payment");
+    expect(displayStatus(b({ status: "awaiting-payment", paid: 100 }), "2026-12-18")).toBe("Deposit paid");
+    expect(displayStatus(b({ status: "awaiting-payment", paid: 0, holdExpired: true }), "2026-12-18")).toBe(
+      "Hold expired",
+    );
+  });
+
+  it("treats an expired hold as free nights", () => {
+    const expired = b({ ref: "expired", status: "awaiting-payment", paid: 0, holdExpired: true });
+    expect(inHouse([...list, expired], "2026-12-18").map((x) => x.ref)).toEqual(["now"]);
+    expect(owed(expired)).toBe(0);
+    expect(
+      clashingBooking({ apartment: "2-bedroom-lekki-phase-1", from: "2026-12-17", to: "2026-12-19" }, [
+        expired,
+      ]),
+    ).toBe(undefined);
   });
 });
 
@@ -94,7 +119,7 @@ describe("occupancy", () => {
       b({ checkIn: "2026-12-05", checkOut: "2026-12-07", status: "cancelled" }),
       b({ checkIn: "2026-12-10", checkOut: "2026-12-12", apartment: "another" }),
     ];
-    expect(occupancy(list, "the-residence", "2026-12")).toEqual({
+    expect(occupancy(list, "2-bedroom-lekki-phase-1", "2026-12")).toEqual({
       nights: 5,
       nightsInMonth: 31,
       percent: 16,
@@ -102,18 +127,34 @@ describe("occupancy", () => {
   });
 });
 
+describe("payments", () => {
+  it("confirms a booking only once it is paid in full", () => {
+    expect(statusAfterPayment(47_000_000, 20_000_000)).toBe("awaiting-payment");
+    expect(statusAfterPayment(47_000_000, 47_000_000)).toBe("confirmed");
+  });
+
+  it("reads amounts in naira, with commas, a naira sign or kobo", () => {
+    const amount = (v: string) =>
+      paymentSchema.safeParse({ ref: "SA-2501", amount: v, method: "transfer", receivedOn: "2026-12-18" });
+    expect(amount("200,000").data?.amount).toBe(20_000_000);
+    expect(amount("₦1,500.50").data?.amount).toBe(150_050);
+    expect(amount("0").success).toBe(false);
+    expect(amount("abc").success).toBe(false);
+  });
+});
+
 describe("money owed", () => {
   it("is the unpaid balance on live bookings", () => {
     expect(owed(b({ total: 470_000, paid: 100_000 }))).toBe(370_000);
     expect(owed(b({ total: 470_000, paid: 100_000, status: "cancelled" }))).toBe(0);
-    expect(owed(b({ source: "airbnb", total: undefined, paid: undefined, guest: undefined }))).toBe(0);
+    expect(owed(b({ source: "airbnb", total: undefined, paid: 0, guest: undefined }))).toBe(0);
     expect(totalOwed([b({ paid: 0 }), b({ paid: 470_000 })])).toBe(470_000);
   });
 });
 
 const validApartment = {
-  name: "The Residence",
-  slug: "the-residence",
+  name: "2-Bedroom Apartment",
+  slug: "2-bedroom-lekki-phase-1",
   area: "Lekki Phase 1",
   tagline: "Two bedrooms on a quiet street",
   summary: "A calm two-bedroom apartment a few minutes from Admiralty Way.",
@@ -133,7 +174,7 @@ const validApartment = {
   checkOut: "By 12 noon",
   icalUrl: "https://www.airbnb.com/calendar/ical/12345.ics?s=abc",
   listed: "on",
-  photos: [{ name: "lounge.jpg", alt: "Green sofa by a window" }],
+  photos: [{ key: "apartments/abc/lounge.webp", alt: "Green sofa by a window" }],
 };
 
 describe("apartmentSchema", () => {
@@ -141,7 +182,8 @@ describe("apartmentSchema", () => {
     const r = apartmentSchema.safeParse(validApartment);
     expect(r.success).toBe(true);
     if (r.success) {
-      expect(r.data.pricePerNight).toBe(150_000);
+      // Typed in naira, stored in kobo.
+      expect(r.data.pricePerNight).toBe(15_000_000);
       expect(r.data.listed).toBe(true);
     }
   });
@@ -157,7 +199,8 @@ describe("apartmentSchema", () => {
     expect(fails({ minNights: "0" })).toEqual(["minNights"]);
     expect(fails({ amenities: [] })).toEqual(["amenities"]);
     expect(fails({ photos: [] })).toEqual(["photos"]);
-    expect(fails({ photos: [{ name: "a.jpg", alt: "" }] })).toEqual(["photos.0.alt"]);
+    expect(fails({ photos: [{ key: "apartments/abc/a.webp", alt: "" }] })).toEqual(["photos.0.alt"]);
+    expect(fails({ photos: [{ key: "../secret", alt: "A good photo" }] })).toEqual(["photos.0.key"]);
   });
 
   it("only accepts an https calendar link to an .ics file, or none", () => {
@@ -180,12 +223,27 @@ describe("slugify", () => {
     expect(slugify("The Residence, Ikoyi!")).toBe("the-residence-ikoyi");
     expect(slugify("  Ọ̀kè   House  ")).toBe("oke-house");
   });
+
+  it("adds the area, unless the name already says it", () => {
+    expect(slugFor("2-Bedroom Apartment", "Lekki Phase 1")).toBe("2-bedroom-apartment-lekki-phase-1");
+    expect(slugFor("2-Bedroom, Lekki Phase 1", "Lekki Phase 1")).toBe("2-bedroom-lekki-phase-1");
+    expect(slugFor("Ikoyi Studio", "Ikoyi")).toBe("ikoyi-studio");
+    expect(slugFor("Studio", "")).toBe("studio");
+    expect(slugFor("", "Ikoyi")).toBe("ikoyi");
+  });
+
+  it("moves to the next free address", () => {
+    expect(freeSlug("studio-ikoyi", [])).toBe("studio-ikoyi");
+    expect(freeSlug("studio-ikoyi", ["studio-ikoyi"])).toBe("studio-ikoyi-2");
+    expect(freeSlug("studio-ikoyi", ["studio-ikoyi", "studio-ikoyi-2"])).toBe("studio-ikoyi-3");
+    expect(freeSlug("", ["x"])).toBe("");
+  });
 });
 
 describe("blockSchema and clashingBooking", () => {
   it("needs at least one night", () => {
     const r = blockSchema.safeParse({
-      apartment: "the-residence",
+      apartment: "2-bedroom-lekki-phase-1",
       from: "2027-01-10",
       to: "2027-01-10",
       reason: "Maintenance",
@@ -196,10 +254,11 @@ describe("blockSchema and clashingBooking", () => {
   it("finds a live booking that overlaps the block, treating check-out as free", () => {
     const list = [b({ ref: "SA-9", checkIn: "2027-01-15", checkOut: "2027-01-18" })];
     expect(
-      clashingBooking({ apartment: "the-residence", from: "2027-01-17", to: "2027-01-19" }, list)?.ref,
+      clashingBooking({ apartment: "2-bedroom-lekki-phase-1", from: "2027-01-17", to: "2027-01-19" }, list)
+        ?.ref,
     ).toBe("SA-9");
     expect(
-      clashingBooking({ apartment: "the-residence", from: "2027-01-18", to: "2027-01-20" }, list),
+      clashingBooking({ apartment: "2-bedroom-lekki-phase-1", from: "2027-01-18", to: "2027-01-20" }, list),
     ).toBeUndefined();
     expect(
       clashingBooking({ apartment: "another", from: "2027-01-15", to: "2027-01-16" }, list),
@@ -212,6 +271,14 @@ describe("inviteSchema", () => {
     expect(inviteSchema.safeParse({ name: "Tunde", email: "tunde@example.com" }).success).toBe(true);
     expect(inviteSchema.safeParse({ name: "Tunde", email: "tunde" }).success).toBe(false);
     expect(inviteSchema.safeParse({ name: "", email: "tunde@example.com" }).success).toBe(false);
+  });
+
+  it("keeps only known permissions and lowercases the email", () => {
+    const ok = inviteSchema.safeParse({ name: "Tunde", email: " Tunde@Example.com ", permissions: ["blog"] });
+    expect(ok.data).toMatchObject({ email: "tunde@example.com", permissions: ["blog"] });
+    expect(
+      inviteSchema.safeParse({ name: "Tunde", email: "t@example.com", permissions: ["root"] }).success,
+    ).toBe(false);
   });
 });
 

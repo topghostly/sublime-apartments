@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { ArrowUpRight } from "lucide-react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { Logo, LogoMark } from "@/components/logo";
 import { Button } from "@/components/ui/button";
 import { Container } from "@/components/ui/container";
@@ -61,26 +62,11 @@ export function SiteHeader({ pathname }: { pathname?: string }) {
             <Logo />
           </Link>
 
-          <nav aria-label="Main" className="hidden items-center gap-1 md:flex">
-            {nav.map((item) => (
-              <Link
-                key={item.href}
-                href={item.href}
-                aria-current={isActive(item.href) ? "page" : undefined}
-                className={[
-                  "relative rounded-[2px] px-3.5 py-2 text-[0.9375rem] transition-opacity duration-300",
-                  "after:absolute after:inset-x-3.5 after:bottom-1 after:h-px after:origin-left after:scale-x-0 after:bg-current after:transition-transform after:duration-500 after:ease-out-quart",
-                  "hover:after:scale-x-100 aria-[current=page]:after:scale-x-100",
-                ].join(" ")}
-              >
-                {item.label}
-              </Link>
-            ))}
-          </nav>
+          <DesktopNav dark={dark} isActive={isActive} />
 
           <div className="flex items-center gap-2">
             <div className="hidden md:block">
-              <Button href="/apartments/the-residence" size="sm" variant={dark ? "light" : "primary"}>
+              <Button href="/apartments" size="sm" variant={dark ? "light" : "primary"}>
                 Book a stay
               </Button>
             </div>
@@ -161,7 +147,7 @@ export function SiteHeader({ pathname }: { pathname?: string }) {
                 : "translate-y-4 opacity-0 duration-200",
             ].join(" ")}
           >
-            <Button href="/apartments/the-residence" size="lg" className="w-full">
+            <Button href="/apartments" size="lg" className="w-full">
               Book a stay
             </Button>
             <div className="flex items-end justify-between gap-6">
@@ -205,5 +191,55 @@ export function MenuIcon({ open }: { open: boolean }) {
         <span className={[turn, open ? "-rotate-45 delay-200" : "rotate-0"].join(" ")} />
       </span>
     </span>
+  );
+}
+
+/**
+ * Main links. A soft pill sits behind the link under the pointer and glides to the next one
+ * as you move along the bar; the current page has a small dot under its name.
+ */
+function DesktopNav({ dark, isActive }: { dark: boolean; isActive: (href: string) => boolean | undefined }) {
+  const [hovered, setHovered] = useState<string | null>(null);
+  const reduce = useReducedMotion();
+  const glide = reduce
+    ? { duration: 0 }
+    : { type: "spring" as const, stiffness: 520, damping: 42, mass: 0.7 };
+
+  return (
+    <nav aria-label="Main" className="hidden items-center md:flex" onMouseLeave={() => setHovered(null)}>
+      {nav.map((item) => {
+        const active = isActive(item.href);
+        return (
+          <Link
+            key={item.href}
+            href={item.href}
+            aria-current={active ? "page" : undefined}
+            onMouseEnter={() => setHovered(item.href)}
+            onFocus={() => setHovered(item.href)}
+            onBlur={() => setHovered(null)}
+            className="relative rounded-full px-4 py-2 text-[0.9375rem] outline-none focus-visible:ring-1 focus-visible:ring-current"
+          >
+            <AnimatePresence>
+              {hovered === item.href && (
+                <motion.span
+                  layoutId="nav-pill"
+                  aria-hidden="true"
+                  className={`absolute inset-0 rounded-full ${dark ? "bg-paper/15" : "bg-ink/[0.06]"}`}
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0, transition: { duration: 0.2 } }}
+                  transition={glide}
+                />
+              )}
+            </AnimatePresence>
+            <span className="relative">{item.label}</span>
+            <span
+              aria-hidden="true"
+              className={`absolute bottom-0.5 left-1/2 size-1 -translate-x-1/2 rounded-full bg-current transition-[opacity,scale] duration-300 ${active ? "scale-100 opacity-100" : "scale-0 opacity-0"}`}
+            />
+          </Link>
+        );
+      })}
+    </nav>
   );
 }

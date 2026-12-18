@@ -1,10 +1,10 @@
-import Image from "next/image";
+import { FadeImage as Image } from "@/components/ui/fade-image";
 import Link from "next/link";
 import { MessageCircle } from "lucide-react";
 import { Container } from "@/components/ui/container";
 import { SectionHeader } from "@/components/ui/section-header";
 import { Button } from "@/components/ui/button";
-import { ApartmentCard, ComingSoonCard } from "@/components/apartments/apartment-card";
+import { ApartmentListings } from "@/components/apartments/apartment-listing";
 import { ApartmentFacts } from "@/components/apartments/apartment-facts";
 import { AmenityList } from "@/components/apartments/amenity-list";
 import { GalleryGrid } from "@/components/gallery/gallery-grid";
@@ -29,6 +29,7 @@ export function Intro({ apartment: a }: { apartment: Apartment }) {
         <div className="mt-14 grid gap-2 md:mt-20 md:grid-cols-12 md:gap-3">
           <div className="relative aspect-[4/3] overflow-hidden bg-surface md:col-span-8 md:aspect-[3/2]">
             <Image
+              draggable={false}
               src="/images/residence/living.webp"
               alt="Living room with a cream sofa and afternoon sun through tall windows"
               fill
@@ -38,6 +39,7 @@ export function Intro({ apartment: a }: { apartment: Apartment }) {
           </div>
           <div className="relative hidden overflow-hidden bg-surface md:col-span-4 md:block">
             <Image
+              draggable={false}
               src="/images/residence/linen.webp"
               alt="Fresh white bed linen striped with light from the blinds"
               fill
@@ -82,6 +84,7 @@ export function Amenities({ apartment: a }: { apartment: Apartment }) {
           </p>
           <div className="relative mt-10 hidden aspect-[4/5] max-w-sm overflow-hidden lg:block">
             <Image
+              draggable={false}
               src="/images/residence/towels.webp"
               alt="Folded towels in a patch of evening sun"
               fill
@@ -104,8 +107,10 @@ export function Catalog({ apartments }: { apartments: Apartment[] }) {
       <Container>
         <SectionHeader
           eyebrow="Apartments"
-          title="One home, looked after properly"
-          description="We would rather run one apartment well than list twenty. New ones are added only once they meet the same standard."
+          title={
+            apartments.length === 1 ? "One home, looked after properly" : "A few homes, looked after properly"
+          }
+          description={`We would rather run ${apartments.length === 1 ? "one shortlet" : "a few shortlets"} well than list twenty. New ones are added only once they meet the same standard.`}
           action={
             <Link
               href="/apartments"
@@ -115,16 +120,7 @@ export function Catalog({ apartments }: { apartments: Apartment[] }) {
             </Link>
           }
         />
-        <div className="mt-12 grid gap-10 md:mt-16 md:grid-cols-12 md:gap-3">
-          {apartments.map((a) => (
-            <div key={a.slug} className="md:col-span-8">
-              <ApartmentCard apartment={a} size="lg" />
-            </div>
-          ))}
-          <div className="md:col-span-4">
-            <ComingSoonCard />
-          </div>
-        </div>
+        <ApartmentListings apartments={apartments} className="mt-14 md:mt-20" />
       </Container>
     </section>
   );
@@ -147,7 +143,7 @@ const steps = [
 
 export function HowItWorks() {
   return (
-    <section className="pt-28 md:pt-40">
+    <section className="mt-28 bg-surface py-24 md:mt-40 md:py-32">
       <Container className="grid gap-12 lg:grid-cols-12 lg:gap-8">
         <div className="lg:col-span-5">
           <h2 className="max-w-[12ch] text-h2">Booking direct takes three messages</h2>
@@ -164,7 +160,7 @@ export function HowItWorks() {
           {steps.map((s, i) => (
             <li
               key={s.title}
-              className="grid grid-cols-[3rem_1fr] gap-4 border-t border-line py-8 last:border-b md:grid-cols-[5rem_1fr]"
+              className="grid grid-cols-[3rem_1fr] gap-4 border-t border-ink/10 py-8 last:border-b md:grid-cols-[5rem_1fr]"
             >
               <span className="text-h3 text-muted tabular-nums">{i + 1}</span>
               <div>
@@ -200,6 +196,7 @@ export function Location() {
         <div className="mt-12 grid gap-10 md:mt-16 lg:grid-cols-12 lg:gap-8">
           <div className="relative aspect-[4/3] overflow-hidden bg-surface lg:col-span-7">
             <Image
+              draggable={false}
               src="/images/lekki/lagoon-aerial.webp"
               alt="Aerial view of the Lagos lagoon, bridge and island skyline"
               fill
@@ -221,6 +218,7 @@ export function Location() {
             </ul>
             <div className="relative hidden aspect-[3/2] overflow-hidden lg:block">
               <Image
+                draggable={false}
                 src="/images/lekki/bridge-dusk.webp"
                 alt="The Lekki-Ikoyi Link Bridge at dusk"
                 fill
@@ -262,11 +260,12 @@ export function BlogTeaser({ posts }: { posts: BlogPost[] }) {
   );
 }
 
-export function ClosingCta({ apartment: a }: { apartment: Apartment }) {
+export function ClosingCta() {
   return (
     <section className="pt-28 md:pt-40">
       <div className="relative overflow-hidden bg-ink text-paper">
         <Image
+          draggable={false}
           src="/images/lekki/bridge-night.webp"
           alt=""
           fill
@@ -280,7 +279,7 @@ export function ClosingCta({ apartment: a }: { apartment: Apartment }) {
         <Container className="relative flex min-h-[70svh] flex-col justify-end py-14 md:py-20">
           <h2 className="max-w-[14ch] text-h1">Send us your dates. We will take it from there.</h2>
           <div className="mt-10 flex flex-wrap gap-3">
-            <Button href={`/apartments/${a.slug}#book`} variant="light" size="lg">
+            <Button href="/apartments" variant="light" size="lg">
               Check availability
             </Button>
             <Button href={`https://wa.me/${site.whatsapp}`} variant="light" size="lg" icon={MessageCircle}>

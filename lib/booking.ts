@@ -49,7 +49,7 @@ export function quote(a: Apartment, checkIn: string, checkOut: string): Quote | 
 
 /** WhatsApp link with a pre-written booking request. */
 export function whatsappUrl(phone: string, a: Apartment, b: BookingInput): string {
-  const lines = [`Hello, I'd like to book ${a.name}.`];
+  const lines = [`Hello, I'd like to book the ${a.name} in ${a.area}.`];
   if (b.checkIn && b.checkOut) {
     lines.push(
       `Check-in: ${formatDate(b.checkIn, { year: true })}`,
@@ -60,4 +60,43 @@ export function whatsappUrl(phone: string, a: Apartment, b: BookingInput): strin
   }
   lines.push(plural(b.guests, "guest"));
   return `https://wa.me/${phone}?text=${encodeURIComponent(lines.join("\n"))}`;
+}
+
+/** How one apartment fits a search: free with its price, or why not. Null without dates. */
+export type StayFit = { free: true; quote: Quote } | { free: false; reason: string } | null;
+
+export function stayFit(a: Apartment, b: BookingInput): StayFit {
+  if (b.guests > a.maxGuests) return { free: false, reason: `Sleeps up to ${plural(a.maxGuests, "guest")}` };
+  if (!b.checkIn || !b.checkOut) return null;
+  if (!isAvailable(a.booked, b.checkIn, b.checkOut))
+    return { free: false, reason: "Booked on some of those nights" };
+  const q = quote(a, b.checkIn, b.checkOut);
+  if (!q) return { free: false, reason: `Minimum stay is ${plural(a.minNights, "night")}` };
+  return { free: true, quote: q };
+}
+
+const isoFromDay = (n: number) => new Date(n * 86_400_000).toISOString().slice(0, 10);
+
+/**
+ * The nights every apartment is booked, as ranges (check-out day exclusive). Those are the
+ * only nights a search across all apartments has to rule out.
+ */
+export function bookedEverywhere(all: DateRange[][]): DateRange[] {
+  if (all.length === 0) return [];
+  const covers = (ranges: DateRange[], d: number) =>
+    ranges.some((r) => d >= dayNumber(r.from) && d < dayNumber(r.to));
+  const nights = new Set<number>();
+  for (const r of all[0]) {
+    for (let d = dayNumber(r.from); d < dayNumber(r.to); d++) {
+      if (all.every((ranges) => covers(ranges, d))) nights.add(d);
+    }
+  }
+  const sorted = [...nights].sort((x, y) => x - y);
+  const out: DateRange[] = [];
+  for (const d of sorted) {
+    const last = out.at(-1);
+    if (last && dayNumber(last.to) === d) last.to = isoFromDay(d + 1);
+    else out.push({ from: isoFromDay(d), to: isoFromDay(d + 1) });
+  }
+  return out;
 }

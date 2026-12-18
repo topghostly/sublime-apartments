@@ -1,95 +1,121 @@
-import type { AdminBooking, Block, Enquiry, TeamMember } from "./types";
+import type { AdminBooking, Block, Enquiry } from "./types";
+import { kobo } from "../money";
 
-// Sample data for the admin preview. Names, phones and emails are made up.
-// The booked nights match `booked` in content/apartments.ts so the public calendar agrees.
+// Demo bookings, blocks and enquiries that `npm run db:seed` loads into Neon.
+// Names, phones and emails are made up. Amounts are kobo; `paid` becomes one bank transfer
+// payment, with no reference: the demo has no real transfers to point to.
 
 export const demoBookings: AdminBooking[] = [
   {
     ref: "SA-2398",
-    apartment: "the-residence",
+    apartment: "2-bedroom-lekki-phase-1",
     checkIn: "2026-12-05",
     checkOut: "2026-12-08",
     guests: 2,
     source: "whatsapp",
     status: "confirmed",
     guest: { name: "Emeka Nwosu", phone: "+234 803 000 0101", email: "emeka@example.com" },
-    total: 470_000,
-    paid: 470_000,
+    total: kobo(470_000),
+    paid: kobo(470_000),
     createdAt: "2026-11-21T14:02:00Z",
   },
   {
     ref: "SA-2402",
-    apartment: "the-residence",
+    apartment: "2-bedroom-lekki-phase-1",
     checkIn: "2026-12-10",
     checkOut: "2026-12-12",
     guests: 1,
     source: "website",
     status: "cancelled",
     guest: { name: "Ifeoma Eze", phone: "+234 805 000 0102", email: "ifeoma@example.com" },
-    total: 320_000,
-    paid: 0,
+    total: kobo(320_000),
+    paid: kobo(0),
     createdAt: "2026-12-01T09:40:00Z",
     note: "Trip moved to January. Said she would book again.",
   },
   {
     ref: "SA-2408",
-    apartment: "the-residence",
+    apartment: "2-bedroom-lekki-phase-1",
     checkIn: "2026-12-16",
     checkOut: "2026-12-20",
     guests: 2,
     source: "website",
     status: "confirmed",
     guest: { name: "Chidinma Okeke", phone: "+234 802 000 0103", email: "chidinma@example.com" },
-    total: 620_000,
-    paid: 620_000,
-    paymentRef: "T849201736",
+    total: kobo(620_000),
+    paid: kobo(620_000),
     createdAt: "2026-12-04T18:22:00Z",
     note: "Arriving late on the 16th. Asked for an airport pickup.",
   },
   {
+    ref: "SA-2409",
+    apartment: "studio-lekki-phase-1",
+    checkIn: "2026-12-17",
+    checkOut: "2026-12-21",
+    guests: 1,
+    source: "website",
+    status: "confirmed",
+    guest: { name: "Adaeze Obi", phone: "+234 808 000 0106", email: "adaeze@example.com" },
+    total: kobo(355_000),
+    paid: kobo(355_000),
+    createdAt: "2026-12-05T10:12:00Z",
+    note: "In town for client meetings on the Island. Asked for an early check-in if possible.",
+  },
+  {
     ref: "SA-2411",
-    apartment: "the-residence",
+    apartment: "2-bedroom-lekki-phase-1",
     checkIn: "2026-12-24",
     checkOut: "2026-12-28",
     source: "airbnb",
     status: "confirmed",
+    paid: 0,
     createdAt: "2026-12-06T11:15:00Z",
   },
   {
     ref: "SA-2413",
-    apartment: "the-residence",
+    apartment: "2-bedroom-lekki-phase-1",
     checkIn: "2026-12-31",
     checkOut: "2027-01-03",
     guests: 4,
     source: "whatsapp",
     status: "awaiting-payment",
     guest: { name: "Tunde Bakare", phone: "+234 806 000 0104" },
-    total: 470_000,
-    paid: 200_000,
+    total: kobo(470_000),
+    paid: kobo(200_000),
     createdAt: "2026-12-12T20:31:00Z",
     note: "Paid a deposit by transfer. Balance due before New Year's Eve.",
   },
   {
+    ref: "SA-2414",
+    apartment: "studio-lekki-phase-1",
+    checkIn: "2027-01-02",
+    checkOut: "2027-01-05",
+    source: "airbnb",
+    status: "confirmed",
+    paid: 0,
+    createdAt: "2026-12-13T15:26:00Z",
+  },
+  {
     ref: "SA-2415",
-    apartment: "the-residence",
+    apartment: "2-bedroom-lekki-phase-1",
     checkIn: "2027-01-15",
     checkOut: "2027-01-18",
     guests: 2,
     source: "website",
     status: "confirmed",
     guest: { name: "Folake Adeyemi", phone: "+234 809 000 0105", email: "folake@example.com" },
-    total: 470_000,
-    paid: 470_000,
-    paymentRef: "T851104982",
+    total: kobo(470_000),
+    paid: kobo(470_000),
     createdAt: "2026-12-14T08:47:00Z",
   },
   {
     ref: "SA-2419",
-    apartment: "the-residence",
+    apartment: "2-bedroom-lekki-phase-1",
     checkIn: "2027-02-06",
     checkOut: "2027-02-09",
     source: "airbnb",
     status: "confirmed",
+    paid: 0,
     createdAt: "2026-12-16T16:03:00Z",
   },
 ];
@@ -97,7 +123,7 @@ export const demoBookings: AdminBooking[] = [
 export const demoBlocks: Block[] = [
   {
     id: "blk-1",
-    apartment: "the-residence",
+    apartment: "2-bedroom-lekki-phase-1",
     from: "2027-01-08",
     to: "2027-01-10",
     reason: "Maintenance",
@@ -149,35 +175,3 @@ export const demoEnquiries: Enquiry[] = [
     status: "closed",
   },
 ];
-
-export const demoTeam: TeamMember[] = [
-  {
-    id: "u-1",
-    name: "Owner",
-    email: "admin@sublimeapartments.ng",
-    status: "active",
-    passkeys: [
-      { id: "pk-1", device: "iPhone", addedAt: "2026-12-02", lastUsedAt: "2026-12-18" },
-      { id: "pk-2", device: "MacBook", addedAt: "2026-12-02", lastUsedAt: "2026-12-15" },
-    ],
-    lastSignInAt: "2026-12-18T07:50:00Z",
-  },
-  {
-    id: "u-2",
-    name: "Developer",
-    email: "developer@sublimeapartments.ng",
-    status: "active",
-    passkeys: [{ id: "pk-3", device: "Android phone", addedAt: "2026-12-01", lastUsedAt: "2026-12-17" }],
-    lastSignInAt: "2026-12-17T21:12:00Z",
-  },
-  {
-    id: "u-3",
-    name: "Blessing",
-    email: "blessing@example.com",
-    status: "invited",
-    passkeys: [],
-  },
-];
-
-/** The person signed in to the preview. */
-export const demoUser = demoTeam[0];

@@ -13,6 +13,7 @@ export function GuideRow({ guide }: { guide: Guide }) {
     >
       <div className="relative aspect-[4/3] overflow-hidden bg-surface">
         <Image
+          draggable={false}
           src={guide.cover.src}
           alt=""
           fill
