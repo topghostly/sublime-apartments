@@ -18,7 +18,8 @@ const columns = [
     title: "Sublime",
     links: [
       { href: "/about", label: "About us" },
-      { href: "/guides", label: "Lekki guides" },
+      { href: "/guides", label: "Guides" },
+      { href: "/blog", label: "Blog" },
       { href: "/contact", label: "Contact" },
     ],
   },
@@ -27,17 +28,13 @@ const columns = [
 export function SiteFooter() {
   return (
     <footer className="bg-ink text-paper">
-      <Container className="pb-10 pt-16 md:pt-20">
+      <Container className="pt-16 pb-10 md:pt-20">
         <div className="grid gap-14 lg:grid-cols-12 lg:gap-8">
           <div className="lg:col-span-5">
             <LogoMark className="h-14 w-auto" />
             <p className="mt-10 max-w-[18ch] text-h2">Your stay in Lekki starts here.</p>
             <div className="mt-8">
-              <Button
-                href={`https://wa.me/${site.whatsapp}`}
-                variant="light"
-                icon={MessageCircle}
-              >
+              <Button href={`https://wa.me/${site.whatsapp}`} variant="light" icon={MessageCircle}>
                 Chat on WhatsApp
               </Button>
             </div>
@@ -62,11 +59,18 @@ export function SiteFooter() {
             <h2 className="text-[0.9375rem] text-paper/50">Reach us</h2>
             <ul className="mt-5 space-y-3 text-[0.9375rem]">
               <li className="flex items-start gap-3">
-                <MapPin aria-hidden="true" strokeWidth={1.5} className="mt-0.5 size-4 shrink-0 text-paper/50" />
+                <MapPin
+                  aria-hidden="true"
+                  strokeWidth={1.5}
+                  className="mt-0.5 size-4 shrink-0 text-paper/50"
+                />
                 {site.area}
               </li>
               <li>
-                <a href={`tel:${site.phone.replace(/\s/g, "")}`} className="flex items-center gap-3 hover:opacity-60">
+                <a
+                  href={`tel:${site.phone.replace(/\s/g, "")}`}
+                  className="flex items-center gap-3 hover:opacity-60"
+                >
                   <Phone aria-hidden="true" strokeWidth={1.5} className="size-4 text-paper/50" />
                   {site.phone}
                 </a>
@@ -78,7 +82,12 @@ export function SiteFooter() {
                 </a>
               </li>
               <li>
-                <a href={site.instagram} target="_blank" rel="noopener noreferrer" className="flex items-center gap-3 hover:opacity-60">
+                <a
+                  href={site.instagram}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex items-center gap-3 hover:opacity-60"
+                >
                   <AtSign aria-hidden="true" strokeWidth={1.5} className="size-4 text-paper/50" />
                   Instagram
                 </a>
@@ -91,8 +100,12 @@ export function SiteFooter() {
         <div className="mt-20 flex flex-col gap-4 border-t border-paper/15 pt-6 text-[0.875rem] text-paper/50 md:flex-row md:items-center md:justify-between">
           <p>© 2026 Sublime Apartments. All rights reserved.</p>
           <div className="flex gap-6">
-            <Link href="/privacy" className="hover:text-paper">Privacy</Link>
-            <Link href="/terms" className="hover:text-paper">Terms</Link>
+            <Link href="/privacy" className="hover:text-paper">
+              Privacy
+            </Link>
+            <Link href="/terms" className="hover:text-paper">
+              Terms
+            </Link>
           </div>
         </div>
       </Container>

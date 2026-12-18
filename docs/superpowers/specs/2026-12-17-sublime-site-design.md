@@ -10,7 +10,7 @@ This phase is **views only**: no database, no Sanity, no Paystack. Content lives
 
 ## Goals
 
-- Brand-first site (approach A): the home page sells *the* apartment, not a marketplace.
+- Brand-first site (approach A): the home page sells _the_ apartment, not a marketplace.
 - A small catalog that already works for more than one apartment.
 - A date picker right under the hero (check-in, check-out, guests), as in the Horizon reference's filter bar.
 - Real photography (free-licence stock, self-hosted) and a full-screen hero video.

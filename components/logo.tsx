@@ -4,22 +4,24 @@ type LogoProps = {
   markOnly?: boolean;
 };
 
+/** Path data for the chevron mark, top roof first. Shared with the intro animation. */
+export const MARK_PATHS = [
+  "M0 52 70 0l70 52v22L70 22 0 74z",
+  "M0 72 70 34l70 38v22L70 56 0 94z",
+  "M0 95 70 68l70 27v22L70 90 0 117z",
+  "M0 120 70 102l70 18v20L70 122 0 140z",
+  "M0 144 70 134l70 10v16L70 150 0 160z",
+  "M0 172 70 165l70 7-70 8z",
+  "M0 194 70 192l70 2-70 2z",
+] as const;
+
 /** The chevron mark: stacked roofs that flatten into a single line. */
 export function LogoMark({ className }: { className?: string }) {
   return (
-    <svg
-      viewBox="0 0 140 198"
-      fill="currentColor"
-      aria-hidden="true"
-      className={className}
-    >
-      <path d="M0 52 70 0l70 52v22L70 22 0 74z" />
-      <path d="M0 72 70 34l70 38v22L70 56 0 94z" />
-      <path d="M0 95 70 68l70 27v22L70 90 0 117z" />
-      <path d="M0 120 70 102l70 18v20L70 122 0 140z" />
-      <path d="M0 144 70 134l70 10v16L70 150 0 160z" />
-      <path d="M0 172 70 165l70 7-70 8z" />
-      <path d="M0 194 70 192l70 2-70 2z" />
+    <svg viewBox="0 0 140 198" fill="currentColor" aria-hidden="true" className={className}>
+      {MARK_PATHS.map((d) => (
+        <path key={d} d={d} />
+      ))}
     </svg>
   );
 }
@@ -29,9 +31,9 @@ export function Logo({ className = "", markOnly = false }: LogoProps) {
     <span className={`inline-flex items-center gap-2.5 ${className}`}>
       <LogoMark className="h-7 w-auto shrink-0" />
       {!markOnly && (
-        <span className="flex flex-col leading-none">
-          <span className="text-[1.0625rem] font-medium tracking-[-0.01em]">Sublime</span>
-          <span className="mt-0.5 text-[0.6875rem] tracking-[0.02em] opacity-70">Apartments</span>
+        <span className="text-[1.0625rem] leading-none tracking-[-0.01em] whitespace-nowrap">
+          <span className="font-medium">Sublime</span>{" "}
+          <span className="font-light opacity-70">Apartments</span>
         </span>
       )}
     </span>

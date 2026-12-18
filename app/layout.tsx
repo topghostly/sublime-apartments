@@ -1,8 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Suspense } from "react";
 import { haas } from "./fonts";
-import { SiteHeader, SiteHeaderWithPath } from "@/components/site-header";
-import { SiteFooter } from "@/components/site-footer";
 import { site } from "@/content/site";
 import "./globals.css";
 
@@ -13,6 +10,7 @@ export const metadata: Metadata = {
     template: "%s | Sublime Apartments",
   },
   description: site.description,
+  alternates: { types: { "application/rss+xml": [{ url: "/blog/rss.xml", title: `${site.name} blog` }] } },
   openGraph: {
     siteName: site.name,
     locale: "en_NG",
@@ -26,21 +24,16 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en-NG" className={`${haas.variable} antialiased`}>
+    // suppressHydrationWarning: the intro script sets data-intro on <html> before React hydrates.
+    <html lang="en-NG" className={`${haas.variable} antialiased`} suppressHydrationWarning>
       <body className="flex min-h-dvh flex-col">
         <a
           href="#main"
-          className="sr-only z-[60] bg-ink px-4 py-3 text-paper focus:not-sr-only focus:fixed focus:left-4 focus:top-4"
+          className="sr-only z-[60] bg-ink px-4 py-3 text-paper focus:not-sr-only focus:fixed focus:top-4 focus:left-4"
         >
           Skip to content
         </a>
-        <Suspense fallback={<SiteHeader />}>
-          <SiteHeaderWithPath />
-        </Suspense>
-        <main id="main" className="flex-1">
-          {children}
-        </main>
-        <SiteFooter />
+        {children}
       </body>
     </html>
   );

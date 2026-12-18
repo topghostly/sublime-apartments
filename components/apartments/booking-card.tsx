@@ -5,6 +5,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import type { DateRange as PickerRange } from "react-day-picker";
 import { CalendarDays, MessageCircle, Phone } from "lucide-react";
 import type { Apartment } from "@/content/types";
+import { MarkPlaceholder } from "@/components/ui/mark-placeholder";
 import { Button } from "@/components/ui/button";
 import { Popover } from "@/components/booking/popover";
 import { StayCalendar } from "@/components/booking/stay-calendar";
@@ -27,7 +28,9 @@ export function BookingCard({ apartment: a }: { apartment: Apartment }) {
 
   const initial = parseBooking(new URLSearchParams(params.toString()), a.maxGuests);
   const [range, setRange] = useState<PickerRange | undefined>(
-    initial.checkIn && initial.checkOut ? { from: fromIso(initial.checkIn), to: fromIso(initial.checkOut) } : undefined,
+    initial.checkIn && initial.checkOut
+      ? { from: fromIso(initial.checkIn), to: fromIso(initial.checkOut) }
+      : undefined,
   );
   const [guests, setGuests] = useState(initial.guests);
   const [open, setOpen] = useState(false);
@@ -156,12 +159,14 @@ export function BookingCard({ apartment: a }: { apartment: Apartment }) {
               <dd className="tabular-nums">{naira(q.total)}</dd>
             </div>
             <p className="pt-1 text-[0.8125rem] leading-[1.5] text-muted">
-              Plus a refundable {naira(a.cautionFee)} caution deposit, returned within 48 hours of
-              check-out.
+              Plus a refundable {naira(a.cautionFee)} caution deposit, returned within 48 hours of check-out.
             </p>
           </dl>
         ) : (
-          <p className={`text-[0.9375rem] ${blocked ? "text-ink" : "text-muted"}`} role={blocked ? "alert" : undefined}>
+          <p
+            className={`text-[0.9375rem] ${blocked ? "text-ink" : "text-muted"}`}
+            role={blocked ? "alert" : undefined}
+          >
             {status}
           </p>
         )}
@@ -176,7 +181,13 @@ export function BookingCard({ apartment: a }: { apartment: Apartment }) {
               {q ? "Request on WhatsApp" : "Ask on WhatsApp"}
             </Button>
           )}
-          <Button href={`tel:${site.phone.replace(/\s/g, "")}`} variant="outline" size="lg" icon={Phone} className="w-full">
+          <Button
+            href={`tel:${site.phone.replace(/\s/g, "")}`}
+            variant="outline"
+            size="lg"
+            icon={Phone}
+            className="w-full"
+          >
             Call {site.phone}
           </Button>
         </div>
@@ -189,5 +200,9 @@ export function BookingCard({ apartment: a }: { apartment: Apartment }) {
 }
 
 export function BookingCardFallback() {
-  return <div id="book" className="h-[560px] animate-pulse bg-surface" aria-label="Loading booking options" />;
+  return (
+    <div id="book">
+      <MarkPlaceholder label="Loading booking options" className="h-[560px]" />
+    </div>
+  );
 }

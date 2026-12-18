@@ -4,7 +4,15 @@ import { Container } from "@/components/ui/container";
 type Section = { heading: string; text: string };
 
 /** Draft legal text: replaced by the client-approved version before launch. */
-export function LegalPage({ title, updated, sections }: { title: string; updated: string; sections: Section[] }) {
+export function LegalPage({
+  title,
+  updated,
+  sections,
+}: {
+  title: string;
+  updated: string;
+  sections: Section[];
+}) {
   return (
     <>
       <PageHeader

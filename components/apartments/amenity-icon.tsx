@@ -1,6 +1,17 @@
 import {
-  Car, ConciergeBell, CookingPot, Droplets, LampDesk, ShieldCheck, Snowflake,
-  Sparkles, Tv, WashingMachine, Wifi, Zap, type LucideIcon,
+  Car,
+  ConciergeBell,
+  CookingPot,
+  Droplets,
+  LampDesk,
+  ShieldCheck,
+  Snowflake,
+  Sparkles,
+  Tv,
+  WashingMachine,
+  Wifi,
+  Zap,
+  type LucideIcon,
 } from "lucide-react";
 import type { AmenityIcon } from "@/content/types";
 

@@ -43,3 +43,29 @@ export function formatDate(iso: string, opts: { year?: boolean } = {}): string {
 export function plural(n: number, one: string, many = one + "s"): string {
   return `${n} ${n === 1 ? one : many}`;
 }
+
+const MONTHS_LONG = [
+  "January",
+  "February",
+  "March",
+  "April",
+  "May",
+  "June",
+  "July",
+  "August",
+  "September",
+  "October",
+  "November",
+  "December",
+];
+
+/** `"2026-12-10"` → `"10 Dec 2026"`, for post bylines. */
+export function postDate(iso: string): string {
+  return formatDate(iso, { year: true }).replace(/^\w+ /, "");
+}
+
+/** `"2026-12"` → `"December 2026"`, for "Updated" stamps. */
+export function monthYear(ym: string): string {
+  const [y, m] = ym.split("-").map(Number);
+  return `${MONTHS_LONG[m - 1]} ${y}`;
+}

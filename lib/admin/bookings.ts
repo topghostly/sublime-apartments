@@ -1,0 +1,74 @@
+import { dayNumber } from "@/lib/format";
+
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+import type { AdminBooking } from "./types";
+
+export function addDays(iso: string, days: number): string {
+  return new Date((dayNumber(iso) + days) * 86_400_000).toISOString().slice(0, 10);
+}
+
+const live = (b: AdminBooking) => b.status !== "cancelled";
+const byCheckIn = (a: AdminBooking, b: AdminBooking) => a.checkIn.localeCompare(b.checkIn);
+
+/** Staying tonight: checked in on or before `day`, leaving after it. */
+export function inHouse(bookings: AdminBooking[], day: string): AdminBooking[] {
+  return bookings.filter((b) => live(b) && b.checkIn <= day && day < b.checkOut);
+}
+
+/** Arriving on `from` or in the `days - 1` days after it. */
+export function arrivals(bookings: AdminBooking[], from: string, days: number): AdminBooking[] {
+  const end = addDays(from, days);
+  return bookings.filter((b) => live(b) && b.checkIn >= from && b.checkIn < end).sort(byCheckIn);
+}
+
+export function departures(bookings: AdminBooking[], day: string): AdminBooking[] {
+  return bookings.filter((b) => live(b) && b.checkOut === day);
+}
+
+export function upcoming(bookings: AdminBooking[], day: string): AdminBooking[] {
+  return bookings.filter((b) => live(b) && b.checkIn >= day).sort(byCheckIn);
+}
+
+export type DisplayStatus = "Cancelled" | "Awaiting payment" | "In the apartment" | "Completed" | "Confirmed";
+
+export function displayStatus(b: AdminBooking, today: string): DisplayStatus {
+  if (b.status === "cancelled") return "Cancelled";
+  if (b.status === "awaiting-payment") return "Awaiting payment";
+  if (b.checkOut <= today) return "Completed";
+  if (b.checkIn <= today) return "In the apartment";
+  return "Confirmed";
+}
+
+/** Booked nights in a month (`yyyy-mm`) for one apartment. Blocks don't count as occupancy. */
+export function occupancy(bookings: AdminBooking[], apartment: string, month: string) {
+  const start = `${month}-01`;
+  const [y, m] = month.split("-").map(Number);
+  const end = m === 12 ? `${y + 1}-01-01` : `${y}-${String(m + 1).padStart(2, "0")}-01`;
+  const nightsInMonth = dayNumber(end) - dayNumber(start);
+  const nights = bookings
+    .filter((b) => live(b) && b.apartment === apartment)
+    .reduce((sum, b) => {
+      const from = Math.max(dayNumber(b.checkIn), dayNumber(start));
+      const to = Math.min(dayNumber(b.checkOut), dayNumber(end));
+      return sum + Math.max(0, to - from);
+    }, 0);
+  return { nights, nightsInMonth, percent: Math.round((nights / nightsInMonth) * 100) };
+}
+
+export function owed(b: AdminBooking): number {
+  if (!live(b)) return 0;
+  return Math.max(0, (b.total ?? 0) - (b.paid ?? 0));
+}
+
+export function totalOwed(bookings: AdminBooking[]): number {
+  return bookings.reduce((sum, b) => sum + owed(b), 0);
+}
+
+/** `"2026-12-31", "2027-01-03"` → `"31 Dec to 3 Jan"`; same month → `"24 to 28 Dec"`. */
+export function stayLabel(checkIn: string, checkOut: string): string {
+  const [, m1, d1] = checkIn.split("-").map(Number);
+  const [, m2, d2] = checkOut.split("-").map(Number);
+  return m1 === m2
+    ? `${d1} to ${d2} ${MONTHS[m2 - 1]}`
+    : `${d1} ${MONTHS[m1 - 1]} to ${d2} ${MONTHS[m2 - 1]}`;
+}

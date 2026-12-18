@@ -77,11 +77,11 @@ export function Hero() {
           className="absolute inset-0 flex items-end"
         >
           <Container className="pb-40 md:pb-48">
-            <h1 className="text-display max-w-[11ch]">A calm place to land in Lagos</h1>
+            <h1 className="max-w-[11ch] text-display">A calm place to land in Lagos</h1>
             <div className="mt-8 grid gap-8 md:mt-10 md:grid-cols-12 md:items-end">
-              <p className="text-lead max-w-[40ch] text-paper/85 md:col-span-6">
-                A two-bedroom apartment in Lekki Phase 1 with power that stays on, a host who picks
-                up, and a better rate when you book with us directly.
+              <p className="max-w-[40ch] text-lead text-paper/85 md:col-span-6">
+                A two-bedroom apartment in Lekki Phase 1 with power that stays on, a host who picks up, and a
+                better rate when you book with us directly.
               </p>
               <div className="flex flex-wrap gap-3 md:col-span-6 md:justify-end">
                 <Button href="/apartments/the-residence" variant="light" size="lg">

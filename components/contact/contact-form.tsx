@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import { Check } from "lucide-react";
+import { LogoMark } from "@/components/logo";
 import { Button } from "@/components/ui/button";
 
 // Views-only phase: the form does not send anywhere yet (Resend comes later).
@@ -17,35 +18,46 @@ export function ContactForm() {
   if (sentTo) {
     return (
       <div role="status" className="bg-surface p-8">
-        <Check aria-hidden="true" strokeWidth={1.5} className="size-6" />
-        <p className="text-h3 mt-6">Thanks, {sentTo}.</p>
+        <div className="flex items-start justify-between">
+          <Check aria-hidden="true" strokeWidth={1.5} className="size-6" />
+          <LogoMark className="h-10 w-auto text-ink/15" />
+        </div>
+        <p className="mt-6 text-h3">Thanks, {sentTo}.</p>
         <p className="mt-3 max-w-[44ch] text-[0.9375rem] leading-[1.6] text-muted">
-          This preview of the site does not send messages yet. For a quick answer, message us on
-          WhatsApp.
+          This preview of the site does not send messages yet. For a quick answer, message us on WhatsApp.
         </p>
       </div>
     );
   }
 
-  const field = "w-full rounded-[2px] bg-paper px-4 py-3.5 text-[1rem] shadow-[inset_0_0_0_1px_var(--color-line)] outline-none transition-shadow placeholder:text-muted/70 focus:shadow-[inset_0_0_0_1px_var(--color-ink)]";
+  const field =
+    "w-full rounded-[2px] bg-paper px-4 py-3.5 text-[1rem] shadow-[inset_0_0_0_1px_var(--color-line)] outline-none transition-shadow placeholder:text-muted/70 focus:shadow-[inset_0_0_0_1px_var(--color-ink)]";
   const label = "mb-2 block text-[0.875rem] text-muted";
 
   return (
     <form onSubmit={onSubmit} className="grid gap-5 sm:grid-cols-2">
       <div>
-        <label htmlFor="name" className={label}>Name</label>
+        <label htmlFor="name" className={label}>
+          Name
+        </label>
         <input id="name" name="name" required autoComplete="name" className={field} />
       </div>
       <div>
-        <label htmlFor="phone" className={label}>Phone or WhatsApp</label>
+        <label htmlFor="phone" className={label}>
+          Phone or WhatsApp
+        </label>
         <input id="phone" name="phone" type="tel" autoComplete="tel" className={field} />
       </div>
       <div className="sm:col-span-2">
-        <label htmlFor="email" className={label}>Email</label>
+        <label htmlFor="email" className={label}>
+          Email
+        </label>
         <input id="email" name="email" type="email" required autoComplete="email" className={field} />
       </div>
       <div className="sm:col-span-2">
-        <label htmlFor="message" className={label}>Message</label>
+        <label htmlFor="message" className={label}>
+          Message
+        </label>
         <textarea
           id="message"
           name="message"
@@ -56,7 +68,9 @@ export function ContactForm() {
         />
       </div>
       <div className="sm:col-span-2">
-        <Button type="submit" size="lg">Send message</Button>
+        <Button type="submit" size="lg">
+          Send message
+        </Button>
       </div>
     </form>
   );

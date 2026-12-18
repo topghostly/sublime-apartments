@@ -15,7 +15,7 @@ export function PageHeader({
   action?: ReactNode;
 }) {
   return (
-    <Container className="pb-12 pt-36 md:pb-16 md:pt-44">
+    <Container className="pt-36 pb-12 md:pt-44 md:pb-16">
       <SectionHeader as="h1" eyebrow={eyebrow} title={title} description={description} action={action} />
     </Container>
   );

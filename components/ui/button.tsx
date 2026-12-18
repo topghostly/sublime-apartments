@@ -75,7 +75,9 @@ export function Button(props: ButtonProps) {
         </span>
       </span>
       {Icon && (
-        <span className={`relative grid shrink-0 place-items-center self-stretch overflow-hidden ${v.icon} ${s.icon}`}>
+        <span
+          className={`relative grid shrink-0 place-items-center self-stretch overflow-hidden ${v.icon} ${s.icon}`}
+        >
           <Icon
             aria-hidden="true"
             strokeWidth={1.5}

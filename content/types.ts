@@ -47,12 +47,37 @@ export type Apartment = {
   booked: DateRange[];
 };
 
-export type Post = {
+/** Block content, shaped like Sanity portable text so the swap is mechanical. */
+export type BlogBlock =
+  | { _type: "paragraph"; text: string }
+  | { _type: "heading"; text: string }
+  | { _type: "image"; src: string; alt: string; caption?: string }
+  | { _type: "quote"; text: string; cite?: string }
+  | { _type: "list"; items: string[] };
+
+/** Evergreen notes for guests, written once in code. */
+export type Guide = {
   slug: string;
   title: string;
   excerpt: string;
   cover: Img;
-  date: string;
-  readMinutes: number;
-  body: { heading?: string; text: string }[];
+  section: "Before you arrive" | "During your stay";
+  /** `yyyy-mm`: shown as "Updated December 2026". */
+  updated: string;
+  body: BlogBlock[];
+};
+
+export type BlogCategory = "Lagos" | "Food" | "Hosting";
+
+/** The client's posts. Local samples now, Sanity `post` documents later. */
+export type BlogPost = {
+  slug: string;
+  title: string;
+  excerpt: string;
+  cover: Img;
+  /** `yyyy-mm-dd` */
+  publishedAt: string;
+  author: string;
+  category: BlogCategory;
+  body: BlogBlock[];
 };

@@ -27,14 +27,35 @@ export const apartments: Apartment[] = [
     sizeSqm: 120,
     images: [
       { src: "/images/residence/lounge.webp", alt: "Green sofa by a window with a view of city towers" },
-      { src: "/images/residence/living.webp", alt: "Living room with a cream sofa and afternoon sun through tall windows" },
-      { src: "/images/residence/bedroom-main.webp", alt: "Main bedroom with a low wooden bed and warm wall lights" },
-      { src: "/images/residence/kitchen.webp", alt: "Kitchen with white cabinets, a gas cooker and morning light" },
-      { src: "/images/residence/dining.webp", alt: "Dining table and chairs with sunlight through a glass-block wall" },
-      { src: "/images/residence/bedroom-second.webp", alt: "Second bedroom with a queen bed and a window over the city" },
-      { src: "/images/residence/bathroom.webp", alt: "Bright bathroom with a freestanding bath and twin basins" },
+      {
+        src: "/images/residence/living.webp",
+        alt: "Living room with a cream sofa and afternoon sun through tall windows",
+      },
+      {
+        src: "/images/residence/bedroom-main.webp",
+        alt: "Main bedroom with a low wooden bed and warm wall lights",
+      },
+      {
+        src: "/images/residence/kitchen.webp",
+        alt: "Kitchen with white cabinets, a gas cooker and morning light",
+      },
+      {
+        src: "/images/residence/dining.webp",
+        alt: "Dining table and chairs with sunlight through a glass-block wall",
+      },
+      {
+        src: "/images/residence/bedroom-second.webp",
+        alt: "Second bedroom with a queen bed and a window over the city",
+      },
+      {
+        src: "/images/residence/bathroom.webp",
+        alt: "Bright bathroom with a freestanding bath and twin basins",
+      },
       { src: "/images/residence/workspace.webp", alt: "Desk by the window, set up for work" },
-      { src: "/images/residence/linen.webp", alt: "Fresh white bed linen striped with light from the blinds" },
+      {
+        src: "/images/residence/linen.webp",
+        alt: "Fresh white bed linen striped with light from the blinds",
+      },
       { src: "/images/residence/towels.webp", alt: "Folded towels in a patch of evening sun" },
     ],
     amenities: [
@@ -62,8 +83,10 @@ export const apartments: Apartment[] = [
     checkIn: "From 2pm",
     checkOut: "By 12 noon",
     booked: [
+      { from: "2026-12-16", to: "2026-12-20" },
       { from: "2026-12-24", to: "2026-12-28" },
       { from: "2026-12-31", to: "2027-01-03" },
+      { from: "2027-01-08", to: "2027-01-10" },
       { from: "2027-01-15", to: "2027-01-18" },
       { from: "2027-02-06", to: "2027-02-09" },
     ],

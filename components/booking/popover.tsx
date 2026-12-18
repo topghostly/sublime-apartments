@@ -18,14 +18,26 @@ type PopoverProps = {
  * Dropdown panel on desktop, bottom sheet on phones.
  * Closes on outside click and Escape.
  */
-export function Popover({ open, onClose, title, children, footer, align = "start", className = "" }: PopoverProps) {
+export function Popover({
+  open,
+  onClose,
+  title,
+  children,
+  footer,
+  align = "start",
+  className = "",
+}: PopoverProps) {
   const ref = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (!open) return;
     const onDown = (e: PointerEvent) => {
       const target = e.target as Node;
-      if (ref.current && !ref.current.contains(target) && !(target as Element).closest?.("[data-popover-trigger]")) {
+      if (
+        ref.current &&
+        !ref.current.contains(target) &&
+        !(target as Element).closest?.("[data-popover-trigger]")
+      ) {
         onClose();
       }
     };
@@ -49,14 +61,19 @@ export function Popover({ open, onClose, title, children, footer, align = "start
         aria-label={title}
         className={[
           "fixed inset-x-0 bottom-0 z-50 max-h-[88svh] overflow-y-auto bg-paper text-ink",
-          "md:absolute md:inset-x-auto md:bottom-auto md:top-[calc(100%+8px)] md:max-h-none md:overflow-visible md:shadow-[0_24px_60px_-20px_rgb(0_0_0/0.28),0_0_0_1px_var(--color-line)]",
+          "md:absolute md:inset-x-auto md:top-[calc(100%+8px)] md:bottom-auto md:max-h-none md:overflow-visible md:shadow-[0_24px_60px_-20px_rgb(0_0_0/0.28),0_0_0_1px_var(--color-line)]",
           align === "end" ? "md:right-0" : "md:left-0",
           className,
         ].join(" ")}
       >
         <div className="flex items-center justify-between border-b border-line px-5 py-4 md:hidden">
           <p className="font-medium">{title}</p>
-          <button type="button" onClick={onClose} aria-label="Close" className="grid size-10 place-items-center">
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close"
+            className="grid size-10 place-items-center"
+          >
             <X strokeWidth={1.5} className="size-5" />
           </button>
         </div>

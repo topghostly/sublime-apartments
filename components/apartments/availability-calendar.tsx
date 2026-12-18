@@ -3,6 +3,7 @@
 import { use } from "react";
 import { browser } from "react-dom";
 import type { DateRange } from "@/content/types";
+import { MarkPlaceholder } from "@/components/ui/mark-placeholder";
 import { StayCalendar } from "@/components/booking/stay-calendar";
 import { useMediaQuery } from "@/lib/use-media-query";
 
@@ -14,5 +15,5 @@ export function AvailabilityCalendar({ booked }: { booked: DateRange[] }) {
 }
 
 export function AvailabilityFallback() {
-  return <div className="h-[380px] animate-pulse bg-surface" aria-label="Loading availability" />;
+  return <MarkPlaceholder label="Loading availability" className="h-[380px]" />;
 }

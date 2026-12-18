@@ -43,7 +43,7 @@ export function GalleryGrid({ images, show = 5 }: GalleryGridProps) {
               className="object-cover transition-transform duration-[1200ms] ease-out-quart group-hover:scale-[1.03]"
             />
             {i === visible.length - 1 && images.length > show && (
-              <span className="absolute bottom-3 right-3 inline-flex items-center gap-2 rounded-full bg-paper px-3.5 py-2 text-[0.875rem]">
+              <span className="absolute right-3 bottom-3 inline-flex items-center gap-2 rounded-full bg-paper px-3.5 py-2 text-[0.875rem]">
                 <Images aria-hidden="true" strokeWidth={1.5} className="size-4" />
                 All {images.length} photos
               </span>
@@ -81,9 +81,14 @@ function Lightbox({ images, start, onClose }: { images: Img[]; start: number; on
   const btn = "grid size-12 place-items-center rounded-[2px] text-paper transition-colors hover:bg-paper/10";
 
   return (
-    <div role="dialog" aria-modal="true" aria-label="Photo viewer" className="fixed inset-0 z-[70] flex flex-col bg-ink text-paper">
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label="Photo viewer"
+      className="fixed inset-0 z-[70] flex flex-col bg-ink text-paper"
+    >
       <div className="flex items-center justify-between px-4 py-3 md:px-6">
-        <p className="text-[0.9375rem] tabular-nums text-paper/70">
+        <p className="text-[0.9375rem] text-paper/70 tabular-nums">
           {i + 1} of {n}
         </p>
         <button type="button" onClick={onClose} className={btn} aria-label="Close photo viewer" autoFocus>

@@ -14,7 +14,7 @@ export function bookedMatchers(booked: DateRange[]): Matcher[] {
   });
 }
 
-const classNames = {
+export const calendarClassNames = {
   root: "relative w-full",
   months: "flex flex-col gap-8 md:flex-row md:gap-10",
   month: "w-full space-y-4",
@@ -51,7 +51,13 @@ type StayCalendarProps = {
   readOnly?: boolean;
 };
 
-export function StayCalendar({ selected, onSelect, booked, months = 1, readOnly = false }: StayCalendarProps) {
+export function StayCalendar({
+  selected,
+  onSelect,
+  booked,
+  months = 1,
+  readOnly = false,
+}: StayCalendarProps) {
   const today = new Date();
   today.setHours(0, 0, 0, 0);
   const bookedNights = bookedMatchers(booked);
@@ -69,7 +75,7 @@ export function StayCalendar({ selected, onSelect, booked, months = 1, readOnly 
       defaultMonth={selected?.from ?? today}
       weekStartsOn={1}
       showOutsideDays={false}
-      classNames={classNames}
+      classNames={calendarClassNames}
       modifiers={{ booked: bookedNights }}
       modifiersClassNames={{ booked: "[&>button]:line-through [&>button]:decoration-1" }}
       components={{

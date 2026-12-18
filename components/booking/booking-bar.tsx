@@ -78,7 +78,7 @@ export function BookingBar({ apartments, className = "" }: BookingBarProps) {
           data-popover-trigger
           aria-expanded={panel === "dates"}
           onClick={() => toggle("dates")}
-          className={`${fieldBase} border-b border-r border-line md:border-b-0`}
+          className={`${fieldBase} border-r border-b border-line md:border-b-0`}
         >
           <span className="flex items-center gap-2 text-[0.8125rem] text-muted">
             <CalendarDays aria-hidden="true" strokeWidth={1.5} className="size-4" />
@@ -94,7 +94,7 @@ export function BookingBar({ apartments, className = "" }: BookingBarProps) {
           data-popover-trigger
           aria-expanded={panel === "dates"}
           onClick={() => toggle("dates")}
-          className={`${fieldBase} border-b border-line md:border-b-0 md:border-r`}
+          className={`${fieldBase} border-b border-line md:border-r md:border-b-0`}
         >
           <span className="flex items-center gap-2 text-[0.8125rem] text-muted">
             <CalendarDays aria-hidden="true" strokeWidth={1.5} className="size-4" />
@@ -178,8 +178,17 @@ export function BookingBar({ apartments, className = "" }: BookingBarProps) {
   );
 }
 
-export function GuestsStepper({ value, max, onChange }: { value: number; max: number; onChange: (n: number) => void }) {
-  const step = "grid size-11 place-items-center rounded-[2px] shadow-[inset_0_0_0_1px_var(--color-line)] transition-shadow hover:shadow-[inset_0_0_0_1px_var(--color-ink)] disabled:opacity-30 disabled:hover:shadow-[inset_0_0_0_1px_var(--color-line)]";
+export function GuestsStepper({
+  value,
+  max,
+  onChange,
+}: {
+  value: number;
+  max: number;
+  onChange: (n: number) => void;
+}) {
+  const step =
+    "grid size-11 place-items-center rounded-[2px] shadow-[inset_0_0_0_1px_var(--color-line)] transition-shadow hover:shadow-[inset_0_0_0_1px_var(--color-ink)] disabled:opacity-30 disabled:hover:shadow-[inset_0_0_0_1px_var(--color-line)]";
   return (
     <div className="flex items-center justify-between gap-6">
       <div>
@@ -187,13 +196,25 @@ export function GuestsStepper({ value, max, onChange }: { value: number; max: nu
         <p className="text-[0.875rem] text-muted">Up to {max} people stay overnight.</p>
       </div>
       <div className="flex items-center gap-3">
-        <button type="button" className={step} onClick={() => onChange(value - 1)} disabled={value <= 1} aria-label="Fewer guests">
+        <button
+          type="button"
+          className={step}
+          onClick={() => onChange(value - 1)}
+          disabled={value <= 1}
+          aria-label="Fewer guests"
+        >
           <Minus strokeWidth={1.5} className="size-4" />
         </button>
         <span className="w-6 text-center text-[1.0625rem] tabular-nums" aria-live="polite">
           {value}
         </span>
-        <button type="button" className={step} onClick={() => onChange(value + 1)} disabled={value >= max} aria-label="More guests">
+        <button
+          type="button"
+          className={step}
+          onClick={() => onChange(value + 1)}
+          disabled={value >= max}
+          aria-label="More guests"
+        >
           <Plus strokeWidth={1.5} className="size-4" />
         </button>
       </div>

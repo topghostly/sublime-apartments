@@ -3,7 +3,9 @@ import { amenityIcons } from "./amenity-icon";
 
 export function AmenityList({ amenities, columns = 2 }: { amenities: Amenity[]; columns?: 2 | 3 }) {
   return (
-    <ul className={`grid border-t border-line sm:grid-cols-2 ${columns === 3 ? "lg:grid-cols-3" : ""} sm:gap-x-8`}>
+    <ul
+      className={`grid border-t border-line sm:grid-cols-2 ${columns === 3 ? "lg:grid-cols-3" : ""} sm:gap-x-8`}
+    >
       {amenities.map((a) => {
         const Icon = amenityIcons[a.icon];
         return (

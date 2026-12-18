@@ -36,11 +36,13 @@
 ### Task 1: Foundation (tokens, font, layout shell, logo, nav, footer, UI primitives)
 
 **Files:**
+
 - Create: `app/fonts/*.otf` (45Lt, 46LtIt, 55Rg, 65Md copied from `~/Documents/Font/Neue Haas Gothic`), `app/fonts.ts`, `components/logo.tsx`, `components/site-header.tsx`, `components/site-footer.tsx`, `components/ui/container.tsx`, `components/ui/button.tsx`, `components/ui/section-header.tsx`, `components/ui/reveal.tsx`, `app/icon.svg`
 - Modify: `app/layout.tsx`, `app/globals.css`, `package.json`
 - Delete: `app/page.tsx` starter content, `app/favicon.ico`, `public/*.svg` starter files
 
 **Interfaces:**
+
 - Produces: `<Container className?>`, `<Button href? variant="primary"|"secondary"|"ghost" size?="sm"|"md">`, `<SectionHeader eyebrow? title description? />`, `<Reveal delay?>` (fade-and-rise on view), `<Logo className? />` (SVG mark + wordmark, `currentColor`), `<SiteHeader />` (prop-less; transparent white-text over `[data-hero]` until scrolled past it, then white bar; mobile menu sheet), `<SiteFooter />`.
 - Tailwind theme tokens: `bg-surface`, `text-ink`, `text-muted`, `border-line`, `font-sans`.
 
@@ -52,9 +54,11 @@
 ### Task 2: Content and booking logic
 
 **Files:**
+
 - Create: `content/types.ts`, `content/apartments.ts`, `content/posts.ts`, `content/site.ts`, `lib/booking.ts`, `lib/booking.test.ts`, `lib/format.ts`
 
 **Interfaces:**
+
 - `type Apartment = { slug; name; area; city; tagline; summary; description: string[]; pricePerNight; cleaningFee; cautionFee; minNights; maxGuests; bedrooms; bathrooms; sizeSqm; images: Img[]; amenities: Amenity[]; houseRules: string[]; checkIn: "15:00"; checkOut: "11:00"; booked: DateRange[] }`, `Img = { src; alt }`, `DateRange = { from: string; to: string }` (ISO `yyyy-mm-dd`, `to` exclusive), `Amenity = { icon: AmenityIcon; label }`.
 - `type Post = { slug; title; excerpt; cover: Img; date; readMinutes; body: string[] }`.
 - `site = { name, phone, whatsapp (digits only), email, instagram, tiktok, address area, hours }`.
@@ -74,6 +78,7 @@
 ### Task 3: Photos and hero video
 
 **Files:**
+
 - Create: `public/images/residence/*.webp`, `public/images/lekki/*.webp`, `public/images/guides/*.webp`, `public/video/hero.mp4`, `public/video/hero-poster.webp`, `public/CREDITS.md`
 
 - [ ] Pick photos from Unsplash (modern 2-bed apartment interiors, warm neutral tones, consistent light), plus Lagos/Lekki exteriors; resize to max 2400px wide, webp q≈78.
@@ -84,10 +89,12 @@
 ### Task 4: Home page
 
 **Files:**
+
 - Create: `components/home/hero.tsx` (client), `components/booking/booking-bar.tsx` (client), `components/booking/date-range-field.tsx` (client), `components/booking/guests-field.tsx` (client), `components/apartments/apartment-card.tsx`, `components/home/*` section files, `components/gallery/gallery-grid.tsx` (client, with lightbox)
 - Modify: `app/page.tsx`
 
 **Interfaces:**
+
 - `<Hero />`: 200vh-tall section with a sticky 100vh video; `useScroll` progress 0→0.5 drives `blur(0→16px)` and a dark overlay 0→0.45; headline block opacity/translate in from 0.25→0.6. Reduced motion: static poster, text visible.
 - `<BookingBar apartments={Pick<Apartment,"slug"|"name"|"maxGuests">[]} variant="overlap"|"card" />`: submits to `/apartments/<slug>?checkIn=&checkOut=&guests=`. Calendar opens in a popover (desktop) or bottom sheet (mobile); past days disabled.
 - `<ApartmentCard apartment size?="lg"|"md" />`: photo, name, area, `naira(pricePerNight)` / night, guests, beds, baths, m² with Lucide icons.
@@ -99,9 +106,11 @@
 ### Task 5: Apartments list and detail
 
 **Files:**
+
 - Create: `app/apartments/page.tsx`, `app/apartments/[slug]/page.tsx`, `components/apartments/booking-card.tsx` (client), `components/apartments/availability-calendar.tsx` (client), `components/apartments/coming-soon-card.tsx`, `components/page-header.tsx`
 
 **Interfaces:**
+
 - Consumes Task 2 `parseBooking`, `quote`, `isAvailable`, `whatsappUrl`; Task 4 `BookingBar`, `ApartmentCard`, `GalleryGrid`.
 - `generateStaticParams` returns every apartment slug; unknown slug → `notFound()`. `generateMetadata` sets title and description.
 - `<BookingCard apartment />` reads `useSearchParams` (wrapped in `<Suspense>`), shows dates, guests, the quote breakdown and availability, keeps the URL in sync; sticky on desktop, bottom bar plus sheet on mobile.
@@ -113,6 +122,7 @@
 ### Task 6: Guides, About, Contact, legal, 404, metadata; final check
 
 **Files:**
+
 - Create: `app/guides/page.tsx`, `app/guides/[slug]/page.tsx`, `app/about/page.tsx`, `app/contact/page.tsx`, `components/contact/contact-form.tsx` (client, shows a thank-you state, sends nothing), `app/privacy/page.tsx`, `app/terms/page.tsx`, `app/not-found.tsx`, `app/sitemap.ts`, `app/robots.ts`
 
 - [ ] Build the pages with the shared header/section patterns.

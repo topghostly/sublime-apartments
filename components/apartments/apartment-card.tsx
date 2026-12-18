@@ -15,7 +15,9 @@ type ApartmentCardProps = {
 export function ApartmentCard({ apartment: a, size = "md", priority = false }: ApartmentCardProps) {
   return (
     <Link href={`/apartments/${a.slug}`} className="group block">
-      <div className={`relative overflow-hidden bg-surface ${size === "lg" ? "aspect-[4/3] md:aspect-[16/10]" : "aspect-[4/3]"}`}>
+      <div
+        className={`relative overflow-hidden bg-surface ${size === "lg" ? "aspect-[4/3] md:aspect-[16/10]" : "aspect-[4/3]"}`}
+      >
         <Image
           src={a.images[0].src}
           alt={a.images[0].alt}
@@ -24,7 +26,7 @@ export function ApartmentCard({ apartment: a, size = "md", priority = false }: A
           sizes={size === "lg" ? "(min-width: 1024px) 60vw, 100vw" : "(min-width: 1024px) 33vw, 100vw"}
           className="object-cover transition-transform duration-[1200ms] ease-out-quart group-hover:scale-[1.03]"
         />
-        <span className="absolute left-4 top-4 rounded-full bg-paper/95 px-3 py-1 text-[0.8125rem]">
+        <span className="absolute top-4 left-4 rounded-full bg-paper/95 px-3 py-1 text-[0.8125rem]">
           {a.area}
         </span>
       </div>
@@ -50,10 +52,10 @@ export function ComingSoonCard() {
         <LogoMark className="h-10 w-auto text-ink/15" />
       </div>
       <div>
-        <p className="text-h3 max-w-[18ch]">More residences in Lekki and Ikoyi.</p>
+        <p className="max-w-[18ch] text-h3">More residences in Lekki and Ikoyi.</p>
         <p className="mt-3 max-w-[36ch] text-[0.9375rem] text-muted">
-          We are adding apartments slowly and only where we can host them properly. Ask us on
-          WhatsApp to hear first.
+          We are adding apartments slowly and only where we can host them properly. Ask us on WhatsApp to hear
+          first.
         </p>
       </div>
     </div>
