@@ -144,11 +144,32 @@ async function registrationOptions(
   return options;
 }
 
+const LINK_USED: CeremonyResult = {
+  ok: false,
+  message: "This setup link has expired or was already used. Ask for a new one.",
+};
+
+/** Thrown inside the transaction when someone else claimed the invite first. */
+class InviteTaken extends Error {}
+
+/**
+ * Checks and saves a new passkey. The challenge must belong to this ceremony (this person,
+ * and this invite or none) before anything is written. With an invite, the invite is claimed
+ * in the same transaction as the insert, so a link can only ever create one passkey.
+ */
 async function savePasskey(
   response: RegistrationResponseJSON,
-): Promise<{ ok: true; userId: string; inviteHash: string | null } | { ok: false; message: string }> {
+  expect: { userId: string; inviteHash: string | null },
+): Promise<CeremonyResult> {
   const challenge = await takeChallenge();
-  if (!challenge?.userId) return EXPIRED as { ok: false; message: string };
+  if (
+    !challenge?.userId ||
+    challenge.userId !== expect.userId ||
+    (challenge.inviteHash ?? null) !== expect.inviteHash
+  ) {
+    return EXPIRED;
+  }
+
   const { rpID, origin } = await relyingParty();
   try {
     const { verified, registrationInfo } = await verifyRegistrationResponse({
@@ -159,20 +180,40 @@ async function savePasskey(
     });
     if (!verified) return { ok: false, message: "Your device didn't confirm the passkey. Try again." };
     const { credential, credentialBackedUp } = registrationInfo;
-    await db.insert(schema.passkeys).values({
-      id: credential.id,
-      userId: challenge.userId,
-      publicKey: credential.publicKey,
-      counter: credential.counter,
-      transports: credential.transports ?? null,
-      device: deviceName((await headers()).get("user-agent")),
-      backedUp: credentialBackedUp,
+    const device = deviceName((await headers()).get("user-agent"));
+
+    await db.transaction(async (tx) => {
+      if (expect.inviteHash) {
+        const claimed = await tx
+          .update(schema.invites)
+          .set({ usedAt: new Date() })
+          .where(
+            and(
+              eq(schema.invites.tokenHash, expect.inviteHash),
+              eq(schema.invites.userId, expect.userId),
+              isNull(schema.invites.usedAt),
+              gt(schema.invites.expiresAt, new Date()),
+            ),
+          )
+          .returning({ tokenHash: schema.invites.tokenHash });
+        if (claimed.length === 0) throw new InviteTaken();
+      }
+      await tx.insert(schema.passkeys).values({
+        id: credential.id,
+        userId: expect.userId,
+        publicKey: credential.publicKey,
+        counter: credential.counter,
+        transports: credential.transports ?? null,
+        device,
+        backedUp: credentialBackedUp,
+      });
     });
   } catch (err) {
+    if (err instanceof InviteTaken) return LINK_USED;
     console.error("Passkey setup failed:", err);
     return { ok: false, message: "That passkey couldn't be saved. Try again." };
   }
-  return { ok: true, userId: challenge.userId, inviteHash: challenge.inviteHash };
+  return { ok: true };
 }
 
 /** A usable invite for this token: unused, not expired, person not disabled. */
@@ -196,8 +237,7 @@ export async function setupOptions(
   token: string,
 ): Promise<{ ok: true; options: PublicKeyCredentialCreationOptionsJSON } | { ok: false; message: string }> {
   const row = await openInvite(token);
-  if (!row)
-    return { ok: false, message: "This setup link has expired or was already used. Ask for a new one." };
+  if (!row) return LINK_USED as { ok: false; message: string };
   return { ok: true, options: await registrationOptions(row.user, { inviteHash: row.invite.tokenHash }) };
 }
 
@@ -206,16 +246,10 @@ export async function setupVerify(
   response: RegistrationResponseJSON,
 ): Promise<CeremonyResult> {
   const row = await openInvite(token);
-  if (!row)
-    return { ok: false, message: "This setup link has expired or was already used. Ask for a new one." };
-  const saved = await savePasskey(response);
+  if (!row) return LINK_USED;
+  const saved = await savePasskey(response, { userId: row.user.id, inviteHash: row.invite.tokenHash });
   if (!saved.ok) return saved;
-  if (saved.inviteHash !== row.invite.tokenHash) return EXPIRED;
-  await db
-    .update(schema.invites)
-    .set({ usedAt: new Date() })
-    .where(eq(schema.invites.tokenHash, row.invite.tokenHash));
-  await startSession(saved.userId);
+  await startSession(row.user.id);
   return { ok: true };
 }
 
@@ -231,10 +265,7 @@ export async function addPasskeyOptions(): Promise<
 export async function addPasskeyVerify(response: RegistrationResponseJSON): Promise<CeremonyResult> {
   const user = await getCurrentUser();
   if (!user?.id) return { ok: false, message: "Sign in with your own passkey first." };
-  const saved = await savePasskey(response);
-  if (!saved.ok) return saved;
-  if (saved.userId !== user.id) return EXPIRED;
-  return { ok: true };
+  return savePasskey(response, { userId: user.id, inviteHash: null });
 }
 
 export async function signOut() {
