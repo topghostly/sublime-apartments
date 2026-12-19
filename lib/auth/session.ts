@@ -8,9 +8,13 @@ import { can, isPermission, type Access, type Permission } from "./permissions";
 import { randomToken, sha256 } from "./tokens";
 
 const COOKIE = "sa_session";
-const DAY = 24 * 60 * 60 * 1000;
-/** Passkey sessions last 30 days; master-key sessions two hours. */
-const LIFETIME = { passkey: 30 * DAY, masterKey: 2 * 60 * 60 * 1000 };
+const HOUR = 60 * 60 * 1000;
+/**
+ * Fixed from sign-in, never extended by use. Passkey sessions last a day: signing in again is
+ * one fingerprint or Face ID, so a short session costs little and limits a lost or shared phone.
+ * Master-key sessions last two hours.
+ */
+const LIFETIME = { passkey: 24 * HOUR, masterKey: 2 * HOUR };
 
 export type CurrentUser = Access & {
   /** Null for the developer's master-key session. */
@@ -31,6 +35,8 @@ const cookieOptions = (expires: Date) => ({
 export async function startSession(userId: string | null) {
   const token = randomToken();
   const expiresAt = new Date(Date.now() + (userId ? LIFETIME.passkey : LIFETIME.masterKey));
+  // Expired sessions are already refused; clear them as people sign in so the table stays small.
+  await db.delete(schema.sessions).where(sql`${schema.sessions.expiresAt} < now()`);
   await db.insert(schema.sessions).values({ tokenHash: sha256(token), userId, expiresAt });
   if (userId) {
     await db
