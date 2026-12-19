@@ -1,8 +1,6 @@
 "use client";
 
 import { useCallback, useState } from "react";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import type { DateRange as PickerRange } from "react-day-picker";
 import { CalendarDays, MessageCircle, Phone } from "lucide-react";
 import type { Apartment } from "@/content/types";
 import { MarkPlaceholder } from "@/components/ui/mark-placeholder";
@@ -10,70 +8,24 @@ import { Button } from "@/components/ui/button";
 import { Popover } from "@/components/booking/popover";
 import { StayCalendar } from "@/components/booking/stay-calendar";
 import { GuestsStepper } from "@/components/booking/booking-bar";
-import { isAvailable, nightsBetween, parseBooking, quote, whatsappUrl } from "@/lib/booking";
-import { formatDate, fromIso, naira, plural, toIso } from "@/lib/format";
+import { quote, whatsappUrl } from "@/lib/booking";
+import { formatDate, naira, plural } from "@/lib/format";
 import { useMediaQuery } from "@/lib/use-media-query";
 import { site } from "@/content/site";
+import { useStay } from "./use-stay";
 
 /**
- * Dates, guests, the price breakdown and a WhatsApp request.
- * Reads and updates ?checkIn=&checkOut=&guests= so the link can be shared.
- * Uses useSearchParams: render inside <Suspense>.
+ * Dates, guests, the price breakdown and a WhatsApp request. The dates are shared with the
+ * availability calendar through the address, so picking them in either place updates both.
  */
 export function BookingCard({ apartment: a }: { apartment: Apartment }) {
-  const router = useRouter();
-  const pathname = usePathname();
-  const params = useSearchParams();
   const desktop = useMediaQuery("(min-width: 768px)");
-
-  const initial = parseBooking(new URLSearchParams(params.toString()), a.maxGuests);
-  const [range, setRange] = useState<PickerRange | undefined>(
-    initial.checkIn && initial.checkOut
-      ? { from: fromIso(initial.checkIn), to: fromIso(initial.checkOut) }
-      : undefined,
-  );
-  const [guests, setGuests] = useState(initial.guests);
+  const { checkIn, checkOut, guests, range, nights, clash, tooShort, status, setRange, setGuests } =
+    useStay(a);
   const [open, setOpen] = useState(false);
   const close = useCallback(() => setOpen(false), []);
 
-  const checkIn = range?.from ? toIso(range.from) : undefined;
-  const checkOut = range?.to && range.from && range.to > range.from ? toIso(range.to) : undefined;
-  const nights = checkIn && checkOut ? nightsBetween(checkIn, checkOut) : 0;
-  const clash = checkIn && checkOut ? !isAvailable(a.booked, checkIn, checkOut) : false;
-  const tooShort = nights > 0 && nights < a.minNights;
   const q = checkIn && checkOut && !clash ? quote(a, checkIn, checkOut) : null;
-
-  // Keep the URL in step so the page can be shared or refreshed.
-  const sync = (next: { range?: PickerRange; guests: number }) => {
-    const sp = new URLSearchParams();
-    const from = next.range?.from;
-    const to = next.range?.to;
-    if (from && to && to > from) {
-      sp.set("checkIn", toIso(from));
-      sp.set("checkOut", toIso(to));
-    }
-    sp.set("guests", String(next.guests));
-    router.replace(`${pathname}?${sp.toString()}`, { scroll: false });
-  };
-
-  const onRange = (r: PickerRange | undefined) => {
-    setRange(r);
-    sync({ range: r, guests });
-  };
-  const onGuests = (n: number) => {
-    setGuests(n);
-    sync({ range, guests: n });
-  };
-
-  const status = clash
-    ? "Some of those nights are already booked. Try other dates."
-    : tooShort
-      ? `The minimum stay is ${plural(a.minNights, "night")}.`
-      : !checkIn
-        ? "Add your dates to see the total."
-        : !checkOut
-          ? "Now choose your check-out day."
-          : null;
 
   const blocked = clash || tooShort;
   const wa = whatsappUrl(site.whatsapp, a, { checkIn, checkOut: checkOut, guests });
@@ -123,7 +75,7 @@ export function BookingCard({ apartment: a }: { apartment: Apartment }) {
                 {status ?? `${plural(nights, "night")}, ${formatDate(checkIn!)} to ${formatDate(checkOut!)}`}
               </p>
               <div className="flex gap-2">
-                <Button variant="outline" size="sm" onClick={() => onRange(undefined)}>
+                <Button variant="outline" size="sm" onClick={() => setRange(undefined)}>
                   Clear
                 </Button>
                 <Button size="sm" onClick={close}>
@@ -133,12 +85,12 @@ export function BookingCard({ apartment: a }: { apartment: Apartment }) {
             </div>
           }
         >
-          <StayCalendar selected={range} onSelect={onRange} booked={a.booked} months={desktop ? 2 : 1} />
+          <StayCalendar selected={range} onSelect={setRange} booked={a.booked} months={desktop ? 2 : 1} />
         </Popover>
       </div>
 
       <div className="border-b border-line px-6 py-5">
-        <GuestsStepper value={guests} max={a.maxGuests} onChange={onGuests} />
+        <GuestsStepper value={guests} max={a.maxGuests} onChange={setGuests} />
       </div>
 
       <div className="px-6 py-5">

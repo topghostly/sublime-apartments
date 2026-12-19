@@ -86,11 +86,12 @@ export default async function ApartmentPage({ params }: PageProps<"/apartments/[
                 Availability
               </h2>
               <p className="mt-4 max-w-[52ch] text-[0.9375rem] text-muted">
-                Crossed-out nights are booked. This calendar is kept in step with our other listings.
+                Crossed-out nights are booked. Pick your dates here or in the booking panel. This calendar is
+                kept in step with our other listings.
               </p>
               <div className="mt-8 max-w-[680px]">
                 <Suspense fallback={<AvailabilityFallback />}>
-                  <AvailabilityCalendar booked={a.booked} />
+                  <AvailabilityCalendar apartment={a} />
                 </Suspense>
               </div>
             </section>

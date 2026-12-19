@@ -47,17 +47,9 @@ type StayCalendarProps = {
   onSelect?: (range: PickerRange | undefined) => void;
   booked: DateRange[];
   months?: number;
-  /** Read-only view (availability on the apartment page). */
-  readOnly?: boolean;
 };
 
-export function StayCalendar({
-  selected,
-  onSelect,
-  booked,
-  months = 1,
-  readOnly = false,
-}: StayCalendarProps) {
+export function StayCalendar({ selected, onSelect, booked, months = 1 }: StayCalendarProps) {
   const today = new Date();
   today.setHours(0, 0, 0, 0);
   const bookedNights = bookedMatchers(booked);
@@ -67,7 +59,7 @@ export function StayCalendar({
     <DayPicker
       mode="range"
       selected={selected}
-      onSelect={readOnly ? undefined : onSelect}
+      onSelect={onSelect}
       disabled={disabled}
       excludeDisabled
       numberOfMonths={months}
