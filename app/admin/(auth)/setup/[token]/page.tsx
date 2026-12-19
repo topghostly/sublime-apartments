@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { and, eq, gt, isNull } from "drizzle-orm";
+import { and, eq, isNull, sql } from "drizzle-orm";
 import { AuthCard } from "@/components/admin/auth-card";
 import { PasskeyButton } from "@/components/admin/passkey-button";
 import { Button } from "@/components/ui/button";
@@ -24,7 +24,7 @@ export default async function Setup({ params }: PageProps<"/admin/setup/[token]"
       and(
         eq(schema.invites.tokenHash, sha256(token)),
         isNull(schema.invites.usedAt),
-        gt(schema.invites.expiresAt, new Date()),
+        sql`${schema.invites.expiresAt} > now()`,
       ),
     )
     .limit(1);

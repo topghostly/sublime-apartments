@@ -1,5 +1,5 @@
 import "server-only";
-import { and, asc, count, desc, eq, gt, isNull, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, isNull, sql } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
 import { isPermission, type Permission } from "@/lib/auth/permissions";
 import type { AdminBooking, Block, BlockReason, Enquiry, Payment, TeamMember } from "@/lib/admin/types";
@@ -180,14 +180,13 @@ export type TeamRow = TeamMember & {
 };
 
 export async function listTeam(): Promise<TeamRow[]> {
-  const now = new Date();
   const [people, keys, openInvites] = await Promise.all([
     db.select().from(schema.users).orderBy(desc(schema.users.isOwner), asc(schema.users.createdAt)),
     db.select().from(schema.passkeys).orderBy(asc(schema.passkeys.createdAt)),
     db
       .select({ userId: schema.invites.userId })
       .from(schema.invites)
-      .where(and(isNull(schema.invites.usedAt), gt(schema.invites.expiresAt, now))),
+      .where(and(isNull(schema.invites.usedAt), sql`${schema.invites.expiresAt} > now()`)),
   ]);
   const invited = new Set(openInvites.map((i) => i.userId));
   return people.map((u) => ({

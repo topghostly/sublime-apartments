@@ -2,7 +2,7 @@ import "server-only";
 import { cache } from "react";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import { and, eq, gt } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
 import { can, isPermission, type Access, type Permission } from "./permissions";
 import { randomToken, sha256 } from "./tokens";
@@ -57,7 +57,9 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
     .select({ session: schema.sessions, user: schema.users })
     .from(schema.sessions)
     .leftJoin(schema.users, eq(schema.users.id, schema.sessions.userId))
-    .where(and(eq(schema.sessions.tokenHash, sha256(token)), gt(schema.sessions.expiresAt, new Date())))
+    // The database's clock, not new Date(): reading the time during a prerender or prefetch is
+    // an error under Cache Components, and cookies() no longer guards it when links prefetch.
+    .where(and(eq(schema.sessions.tokenHash, sha256(token)), sql`${schema.sessions.expiresAt} > now()`))
     .limit(1);
   if (!row) return null;
 
