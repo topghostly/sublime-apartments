@@ -12,10 +12,10 @@ import {
   Location,
 } from "@/components/home/sections";
 import { getListedApartments } from "@/lib/data/apartments";
-import { blogPosts } from "@/content/blog";
+import { getPosts } from "@/lib/data/blog";
 
 export default async function Home() {
-  const apartments = await getListedApartments();
+  const [apartments, posts] = await Promise.all([getListedApartments(), getPosts()]);
   // The featured apartment: the first one listed. Its sections hide if none is listed yet.
   const featured = apartments[0];
   const bookable = apartments.map(({ slug, name, maxGuests, minNights, booked }) => ({
@@ -42,7 +42,7 @@ export default async function Home() {
       )}
       <HowItWorks />
       <Location />
-      <BlogTeaser posts={blogPosts} />
+      {posts.length > 0 && <BlogTeaser posts={posts} />}
       {featured && <ClosingCta />}
     </>
   );

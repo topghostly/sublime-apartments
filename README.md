@@ -11,7 +11,8 @@ Guests browse the apartments, check live availability and send a booking request
 - Home page with a video hero, date search, gallery and an intro animation on the first visit
 - Apartment pages with photos, amenities, house rules, a live availability calendar and a booking card that works out the price, including the cleaning fee and caution deposit
 - Dates live in the address, so a guest can share a link with their stay already chosen
-- Guides for guests (airport to Lekki, getting around Lagos and more), a blog with an RSS feed, plus about, contact, privacy and terms pages
+- Guides for guests (airport to Lekki, getting around Lagos and more), plus about, contact, privacy and terms pages
+- A blog with an RSS feed and share buttons. Published posts are on the site within seconds
 - Sitemap, robots and generated Open Graph images for link previews
 
 **Admin** (`/admin`)
@@ -21,6 +22,7 @@ Guests browse the apartments, check live availability and send a booking request
 - Enquiries from the contact form
 - Calendar with date blocking
 - Apartments: add, edit, hide and archive, with photos in object storage
+- Blog: write, edit and publish posts in the blog editor (Sanity Studio, built into the admin)
 - Team: invite people with a one-time setup link and choose which areas each person can use
 - Sign-in with passkeys only (Face ID, fingerprint, screen lock or PIN). Sessions last one day and are checked on the server for every page and action
 
@@ -29,6 +31,7 @@ Guests browse the apartments, check live availability and send a booking request
 - [Next.js 16](https://nextjs.org) (App Router, Cache Components) and React 19
 - TypeScript, Tailwind CSS 4, Motion
 - [Neon](https://neon.tech) Postgres with [Drizzle ORM](https://orm.drizzle.team), Neon Object Storage for photos
+- [Sanity](https://www.sanity.io) for the blog
 - [SimpleWebAuthn](https://simplewebauthn.dev) for passkeys, Zod for form validation
 - Vitest, ESLint and Prettier
 - Hosted on Vercel
@@ -59,21 +62,30 @@ Everyone after that is invited from the Team page.
 
 For the developer there is also a master key login, separate from passkeys, with an optional Telegram alert on every attempt. Run `npm run admin:master-key` and follow what it prints.
 
+### Blog (Sanity)
+
+Posts are written in Sanity Studio, mounted in the admin at `/admin/blog/write` (`sanity.config.ts`, with the schema and sidebar in `sanity/`). Writers sign in to the admin with their passkey, then to the editor with Google the first time on each device; they must be members of the Sanity project. The website reads published posts without a token (`lib/sanity/`) and caches them under the `blog` tag (`lib/data/blog.ts`).
+
+When a post is published, changed or deleted, Sanity calls `/api/revalidate/blog` with a signed request, and the blog refreshes straight away. The webhook ("Website: refresh the blog") and `SANITY_REVALIDATE_SECRET` on Vercel must share the same secret. Without the webhook, changes still show within an hour.
+
+After changing a query in `lib/sanity/queries.ts` or the schema in `sanity/`, run `npm run typegen` to rewrite `sanity.types.ts`, and `npx sanity schemas deploy` after schema changes. The site's addresses must be in the Sanity project's CORS origins (with credentials) for the editor to sign in: add new domains with `npx sanity cors add <url> --credentials`.
+
 ## Scripts
 
-| Command                    | What it does                                      |
-| -------------------------- | ------------------------------------------------- |
-| `npm run dev`              | Development server                                |
-| `npm run build`            | Production build                                  |
-| `npm test`                 | Unit tests (Vitest)                               |
-| `npm run lint`             | ESLint                                            |
-| `npm run format`           | Format everything with Prettier                   |
-| `npm run db:generate`      | New migration from changes to `lib/db/schema.ts`  |
-| `npm run db:migrate`       | Apply migrations                                  |
-| `npm run db:seed`          | Load demo data. Refuses to run over real bookings |
-| `npm run admin:invite`     | Setup link for a new admin, from the terminal     |
-| `npm run admin:master-key` | New developer master key                          |
-| `npm run og`               | Regenerate the Open Graph images                  |
+| Command                    | What it does                                       |
+| -------------------------- | -------------------------------------------------- |
+| `npm run dev`              | Development server                                 |
+| `npm run build`            | Production build                                   |
+| `npm test`                 | Unit tests (Vitest)                                |
+| `npm run lint`             | ESLint                                             |
+| `npm run format`           | Format everything with Prettier                    |
+| `npm run db:generate`      | New migration from changes to `lib/db/schema.ts`   |
+| `npm run db:migrate`       | Apply migrations                                   |
+| `npm run db:seed`          | Load demo data. Refuses to run over real bookings  |
+| `npm run admin:invite`     | Setup link for a new admin, from the terminal      |
+| `npm run admin:master-key` | New developer master key                           |
+| `npm run og`               | Regenerate the guides' Open Graph images           |
+| `npm run typegen`          | Types for the blog queries, from the Sanity schema |
 
 ## Project layout
 
@@ -81,10 +93,12 @@ For the developer there is also a master key login, separate from passkeys, with
 app/(site)/        public website
 app/admin/         admin: (auth) sign-in and setup, (panel) everything behind sign-in
 components/        UI, grouped by area
-content/           site copy, guides and blog posts
+content/           site copy and guides
 lib/auth/          sessions, passkey relying party, permissions
 lib/db/            Drizzle schema and database connection
 lib/data/          queries used by pages
+lib/sanity/        blog: Sanity client, queries and image URLs
+sanity/            blog editor: post schema, sidebar and logo
 drizzle/           SQL migrations
 scripts/           seed, invite and master key
 ```

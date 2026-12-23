@@ -1,10 +1,12 @@
-// Shaped like the future Sanity schemas (handoff v2, section 3).
+import type { POST_QUERY_RESULT } from "@/sanity.types";
 
 export type Img = {
   src: string;
   alt: string;
   /** Object key in the photo bucket, for photos uploaded from the admin. */
   key?: string;
+  /** CSS object-position: the focal point an editor picked in Sanity. */
+  position?: string;
 };
 
 /** ISO calendar dates, `yyyy-mm-dd`. `to` is the check-out day and is exclusive. */
@@ -61,7 +63,7 @@ export type Apartment = {
   booked: DateRange[];
 };
 
-/** Block content, shaped like Sanity portable text so the swap is mechanical. */
+/** Block content for the guides, written in code. Blog posts use Sanity's portable text. */
 export type BlogBlock =
   | { _type: "paragraph"; text: string }
   | { _type: "heading"; text: string }
@@ -83,8 +85,10 @@ export type Guide = {
 
 export type BlogCategory = "Lagos" | "Food" | "Hosting";
 
-/** The client's posts. Local samples now, Sanity `post` documents later. */
+/** A blog post as lists and cards show it. Written by the client in Sanity Studio. */
 export type BlogPost = {
+  /** Sanity document id, for "Edit" links into the Studio. */
+  id: string;
   slug: string;
   title: string;
   excerpt: string;
@@ -93,5 +97,14 @@ export type BlogPost = {
   publishedAt: string;
   author: string;
   category: BlogCategory;
-  body: BlogBlock[];
+};
+
+/** Portable text from the Studio: paragraphs, headings, quotes, lists and photos. */
+export type PostBody = NonNullable<POST_QUERY_RESULT>["body"];
+
+/** A whole post, for its own page. */
+export type BlogArticle = BlogPost & {
+  body: PostBody;
+  /** 1200x630 JPEG for link previews. */
+  ogImage: string;
 };

@@ -1,8 +1,9 @@
-import type { BlogBlock, BlogPost } from "@/content/types";
+import type { BlogBlock, BlogPost, PostBody } from "@/content/types";
 
 const WORDS_PER_MINUTE = 200;
 
 const countWords = (text: string) => text.split(/\s+/).filter(Boolean).length;
+const minutesFor = (words: number) => Math.max(1, Math.ceil(words / WORDS_PER_MINUTE));
 
 /** Reading time for block content. Captions are skimmed, so they don't count. */
 export function readingMinutes(blocks: BlogBlock[]): number {
@@ -18,7 +19,18 @@ export function readingMinutes(blocks: BlogBlock[]): number {
         return total;
     }
   }, 0);
-  return Math.max(1, Math.ceil(words / WORDS_PER_MINUTE));
+  return minutesFor(words);
+}
+
+/** Reading time for a post from the Studio: its text blocks, not photo captions. */
+export function postReadingMinutes(body: PostBody): number {
+  const words = body.reduce(
+    (total, b) =>
+      // Spans split words where bold or a link starts, so join them before counting.
+      b._type === "block" ? total + countWords((b.children ?? []).map((c) => c.text ?? "").join("")) : total,
+    0,
+  );
+  return minutesFor(words);
 }
 
 export function newestFirst(posts: BlogPost[]): BlogPost[] {

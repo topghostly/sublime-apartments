@@ -41,3 +41,6 @@ yarn-error.log*
 next-env.d.ts
 .neon
 !.env.example
+
+# Sanity schema snapshot for TypeGen (npm run typegen)
+/sanity/schema.json

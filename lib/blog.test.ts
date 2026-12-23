@@ -1,10 +1,11 @@
 import { describe, expect, it } from "vitest";
-import type { BlogPost } from "@/content/types";
-import { newestFirst, readingMinutes, relatedPosts, rssXml, shareLinks } from "./blog";
+import type { BlogPost, PostBody } from "@/content/types";
+import { newestFirst, postReadingMinutes, readingMinutes, relatedPosts, rssXml, shareLinks } from "./blog";
 
 const words = (n: number) => Array.from({ length: n }, () => "word").join(" ");
 
 const post = (over: Partial<BlogPost>): BlogPost => ({
+  id: "post-a",
   slug: "a",
   title: "A",
   excerpt: "Excerpt",
@@ -12,8 +13,15 @@ const post = (over: Partial<BlogPost>): BlogPost => ({
   publishedAt: "2026-12-01",
   author: "Sublime Apartments",
   category: "Lagos",
-  body: [{ _type: "paragraph", text: "Hello" }],
   ...over,
+});
+
+const block = (...spans: string[]): PostBody[number] => ({
+  _type: "block",
+  _key: spans.join("").slice(0, 8),
+  style: "normal",
+  markDefs: [],
+  children: spans.map((text, i) => ({ _type: "span", _key: String(i), text, marks: [] })),
 });
 
 describe("readingMinutes", () => {
@@ -34,6 +42,36 @@ describe("readingMinutes", () => {
 
   it("ignores image captions", () => {
     expect(readingMinutes([{ _type: "image", src: "/x.webp", alt: "", caption: words(500) }])).toBe(1);
+  });
+});
+
+describe("postReadingMinutes", () => {
+  it("is at least one minute", () => {
+    expect(postReadingMinutes([])).toBe(1);
+  });
+
+  it("counts the words in text blocks at 200 a minute, rounding up", () => {
+    expect(postReadingMinutes([block(words(150)), block(words(100))])).toBe(2);
+  });
+
+  it("joins spans split by bold or a link before counting", () => {
+    // "half" and "word" in separate spans, with no space between them, make one word.
+    const split = Array.from({ length: 201 }, () => block("half", "word"));
+    expect(postReadingMinutes(split)).toBe(2);
+    expect(postReadingMinutes([block(words(199), " ", "end")])).toBe(1);
+  });
+
+  it("ignores photos and their captions", () => {
+    const photo = {
+      _type: "image",
+      _key: "p",
+      asset: null,
+      hotspot: null,
+      crop: null,
+      alt: "",
+      caption: words(500),
+    } as const;
+    expect(postReadingMinutes([photo])).toBe(1);
   });
 });
 

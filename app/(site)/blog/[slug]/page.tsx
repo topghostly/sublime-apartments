@@ -5,23 +5,27 @@ import { notFound } from "next/navigation";
 import { LogoMark } from "@/components/logo";
 import { Container } from "@/components/ui/container";
 import { Button } from "@/components/ui/button";
-import { BlockContent } from "@/components/content/block-content";
 import { BlogCard, PostMeta } from "@/components/blog/blog-card";
+import { PostBody } from "@/components/blog/post-body";
 import { ShareBar } from "@/components/blog/share-bar";
-import { blogPosts, getBlogPost } from "@/content/blog";
 import { site } from "@/content/site";
-import { readingMinutes, relatedPosts } from "@/lib/blog";
-import { ogImage } from "@/lib/og";
+import { postReadingMinutes, relatedPosts } from "@/lib/blog";
+import { getPost, getPosts } from "@/lib/data/blog";
 
-export function generateStaticParams() {
-  return blogPosts.map((p) => ({ slug: p.slug }));
+// Cache Components needs at least one path to check the page at build time. With no posts
+// yet, this stand-in renders the not-found page and is never linked to.
+const NO_POSTS = "no-posts-yet";
+
+export async function generateStaticParams() {
+  const posts = await getPosts();
+  return posts.length ? posts.map((p) => ({ slug: p.slug })) : [{ slug: NO_POSTS }];
 }
 
 export async function generateMetadata({ params }: PageProps<"/blog/[slug]">): Promise<Metadata> {
-  const post = getBlogPost((await params).slug);
+  const post = await getPost((await params).slug);
   if (!post) return {};
   const url = `/blog/${post.slug}`;
-  const image = { url: ogImage(post.cover.src), width: 1200, height: 630, alt: post.cover.alt };
+  const image = { url: post.ogImage, width: 1200, height: 630, alt: post.cover.alt };
   return {
     title: post.title,
     description: post.excerpt,
@@ -43,9 +47,10 @@ export async function generateMetadata({ params }: PageProps<"/blog/[slug]">): P
 }
 
 export default async function BlogPostPage({ params }: PageProps<"/blog/[slug]">) {
-  const post = getBlogPost((await params).slug);
+  const { slug } = await params;
+  const [post, all] = await Promise.all([slug === NO_POSTS ? undefined : getPost(slug), getPosts()]);
   if (!post) notFound();
-  const more = relatedPosts(post, blogPosts, 2);
+  const more = relatedPosts(post, all, 2);
   const url = `${site.url}/blog/${post.slug}`;
 
   return (
@@ -80,6 +85,7 @@ export default async function BlogPostPage({ params }: PageProps<"/blog/[slug]">
             priority
             sizes="100vw"
             className="object-cover"
+            style={{ objectPosition: post.cover.position }}
           />
         </div>
 
@@ -91,12 +97,12 @@ export default async function BlogPostPage({ params }: PageProps<"/blog/[slug]">
               </span>
               <div className="text-[0.9375rem]">
                 <p>{post.author}</p>
-                <p className="text-muted">{readingMinutes(post.body)} min read</p>
+                <p className="text-muted">{postReadingMinutes(post.body)} min read</p>
               </div>
             </div>
           </aside>
           <div className="max-w-[68ch] lg:col-span-7 lg:col-start-5">
-            <BlockContent blocks={post.body} />
+            <PostBody body={post.body} />
             <div className="mt-16 border-t border-line pt-8">
               <p className="mb-4 text-[0.9375rem] text-muted">Share this post</p>
               <ShareBar url={url} title={post.title} />

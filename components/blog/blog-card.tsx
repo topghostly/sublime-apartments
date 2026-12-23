@@ -31,6 +31,7 @@ export function BlogCard({
           fill
           sizes={sizes}
           className="object-cover transition-transform duration-[1200ms] ease-out-quart group-hover:scale-[1.03]"
+          style={{ objectPosition: post.cover.position }}
         />
       </div>
       <PostMeta post={post} className="mt-5" />

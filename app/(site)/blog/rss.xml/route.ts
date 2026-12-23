@@ -1,10 +1,10 @@
-import { blogPosts } from "@/content/blog";
 import { site } from "@/content/site";
 import { rssXml } from "@/lib/blog";
+import { getPosts } from "@/lib/data/blog";
 
-// Prerendered at build: the feed only changes when the posts do.
-export function GET() {
-  const xml = rssXml(blogPosts, {
+// Prerendered, and refreshed with the blog when a post is published (lib/data/blog.ts).
+export async function GET() {
+  const xml = rssXml(await getPosts(), {
     title: `${site.name} blog`,
     url: site.url,
     description: "Stories from Lekki, what is on in Lagos, and what we are learning as hosts.",

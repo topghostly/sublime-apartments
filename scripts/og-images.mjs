@@ -1,11 +1,12 @@
-// Makes 1200x630 JPEG link-preview images for every guide and blog cover.
-// Run with `npm run og` after adding a post with a new cover photo.
+// Makes 1200x630 JPEG link-preview images for every guide cover.
+// Run with `npm run og` after giving a guide a new cover photo.
+// Blog posts don't need this: Sanity makes their preview images (lib/sanity/image.ts).
 import { readFile, mkdir } from "node:fs/promises";
 import { basename, extname, join } from "node:path";
 import sharp from "sharp";
 
 const root = process.cwd();
-const sources = ["content/blog.ts", "content/guides.ts"];
+const sources = ["content/guides.ts"];
 const covers = new Set();
 for (const file of sources) {
   const text = await readFile(join(root, file), "utf8");
