@@ -466,3 +466,32 @@ export function PanelSkeleton() {
     </div>
   );
 }
+
+export function PostEditorSkeleton() {
+  return (
+    <Loading label="Opening the post">
+      <div className="-mx-5 -mt-8 md:-mx-8 md:-mt-10">
+        <div className="flex h-15 items-center gap-3 border-b border-line bg-paper px-3 md:px-6">
+          <Bone className="h-5 w-24" />
+          <Bone className="ml-auto h-10 w-10" />
+          <Bone className="h-10 w-28" />
+        </div>
+        <div className="px-5 pt-8 md:px-8 md:pt-10 lg:grid lg:grid-cols-[minmax(0,1fr)_18rem] lg:gap-10 xl:gap-14">
+          <div className="space-y-9">
+            <Bone className="h-12 w-4/5" />
+            <div className="space-y-3">
+              <Bone className="h-4 w-20" />
+              <Bone className="h-20 w-full" />
+            </div>
+            <Bone className="aspect-[16/9] w-full" />
+            <Bone className="h-96 w-full" />
+          </div>
+          <div className="mt-12 space-y-6 lg:mt-0">
+            <Bone className="h-60 w-full" />
+            <Bone className="h-40 w-full" />
+          </div>
+        </div>
+      </div>
+    </Loading>
+  );
+}

@@ -22,7 +22,7 @@ Guests browse the apartments, check live availability and send a booking request
 - Enquiries from the contact form
 - Calendar with date blocking
 - Apartments: add, edit, hide and archive, with photos in object storage
-- Blog: write, edit and publish posts in the blog editor (Sanity Studio, built into the admin)
+- Blog: write, edit and publish posts in the admin's own editor, with drafts that save as you type
 - Team: invite people with a one-time setup link and choose which areas each person can use
 - Sign-in with passkeys only (Face ID, fingerprint, screen lock or PIN). Sessions last one day and are checked on the server for every page and action
 
@@ -64,11 +64,13 @@ For the developer there is also a master key login, separate from passkeys, with
 
 ### Blog (Sanity)
 
-Posts are written in Sanity Studio, mounted in the admin at `/admin/blog/write` (`sanity.config.ts`, with the schema and sidebar in `sanity/`). Writers sign in to the admin with their passkey, then to the editor with Google the first time on each device; they must be members of the Sanity project. The website reads published posts without a token (`lib/sanity/`) and caches them under the `blog` tag (`lib/data/blog.ts`).
+Posts are written in the admin at `/admin/blog`, by anyone with the Blog permission. There is no Sanity account to sign in to: the editor (`components/admin/blog/`) saves through server actions (`app/admin/(panel)/blog/actions.ts`) with `SANITY_WRITE_TOKEN`, a Sanity token with the Editor role that never reaches the browser. Writing saves a draft (`drafts.<id>`, the same way Sanity Studio stores drafts) a moment after each change; Publish copies it live. The website reads published posts without a token (`lib/sanity/`) and caches them under the `blog` tag (`lib/data/blog.ts`).
 
-When a post is published, changed or deleted, Sanity calls `/api/revalidate/blog` with a signed request, and the blog refreshes straight away. The webhook ("Website: refresh the blog") and `SANITY_REVALIDATE_SECRET` on Vercel must share the same secret. Without the webhook, changes still show within an hour.
+When a post is published, changed or deleted, the editor refreshes the blog straight away. Sanity also calls `/api/revalidate/blog` with a signed request, which covers changes made anywhere else. The webhook ("Website: refresh the blog") and `SANITY_REVALIDATE_SECRET` on Vercel must share the same secret.
 
-After changing a query in `lib/sanity/queries.ts` or the schema in `sanity/`, run `npm run typegen` to rewrite `sanity.types.ts`, and `npx sanity schemas deploy` after schema changes. The site's addresses must be in the Sanity project's CORS origins (with credentials) for the editor to sign in: add new domains with `npx sanity cors add <url> --credentials`.
+For local work on the blog, set `NEXT_PUBLIC_SANITY_DATASET=development` so test posts go to the `development` dataset instead of the live one.
+
+After changing a query in `lib/sanity/queries.ts` or the schema in `sanity/`, run `npm run typegen` to rewrite `sanity.types.ts`, and `npx sanity schemas deploy` after schema changes. Keep the editor's schema in `components/admin/blog/rich-text.tsx` and the checks in `lib/blog-editor.ts` in step with `sanity/schema/post.ts`. `npx sanity dev` opens a local Sanity Studio for looking at raw documents.
 
 ## Scripts
 
@@ -98,7 +100,7 @@ lib/auth/          sessions, passkey relying party, permissions
 lib/db/            Drizzle schema and database connection
 lib/data/          queries used by pages
 lib/sanity/        blog: Sanity client, queries and image URLs
-sanity/            blog editor: post schema, sidebar and logo
+sanity/            Sanity schema for posts (TypeGen and local Studio)
 drizzle/           SQL migrations
 scripts/           seed, invite and master key
 ```

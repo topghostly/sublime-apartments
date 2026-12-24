@@ -92,6 +92,8 @@ const toneFor: Record<string, Tone> = {
   Hidden: "muted",
   Archived: "muted",
   Published: "ok",
+  Draft: "muted",
+  "Unpublished changes": "warn",
 };
 
 /** A status in words with a coloured dot. The word carries the meaning; colour only helps scanning. */

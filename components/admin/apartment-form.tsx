@@ -10,6 +10,7 @@ import { AMENITY_OPTIONS, freeSlug, slugFor } from "@/lib/admin/schemas";
 import type { Apartment, AmenityIcon } from "@/content/types";
 import { Field, FormMessage, SubmitButton, inputClass, invalidProps, useFormAction } from "./form-kit";
 import { nairaInput } from "@/lib/money";
+import { PHOTO_ACCEPT, PHOTO_MAX_MB, toWebp } from "@/lib/photo-client";
 
 type Photo = {
   /** Stable id for React. */
@@ -24,24 +25,8 @@ type Photo = {
   file?: File;
 };
 
-const MAX_MB = 25;
-/** Photos are resized in the browser before upload: plenty for a full-screen gallery. */
-const MAX_EDGE = 2400;
-
-/** Shrinks a photo to WebP in the browser, so an 8 MB phone photo uploads as about 400 KB. */
-async function toWebp(file: File): Promise<Blob> {
-  const bitmap = await createImageBitmap(file, { imageOrientation: "from-image" });
-  const scale = Math.min(1, MAX_EDGE / Math.max(bitmap.width, bitmap.height));
-  const canvas = document.createElement("canvas");
-  canvas.width = Math.round(bitmap.width * scale);
-  canvas.height = Math.round(bitmap.height * scale);
-  canvas.getContext("2d")!.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-  bitmap.close();
-  const blob = await new Promise<Blob | null>((r) => canvas.toBlob(r, "image/webp", 0.82));
-  if (!blob) throw new Error("Could not convert the photo.");
-  return blob;
-}
-const ACCEPT = "image/jpeg,image/png,image/webp,image/heic";
+const MAX_MB = PHOTO_MAX_MB;
+const ACCEPT = PHOTO_ACCEPT;
 const AREAS = ["Lekki Phase 1", "Ikoyi", "Victoria Island", "Oniru", "Ikate", "Banana Island"];
 const CHECK_IN = ["From 12 noon", "From 1pm", "From 2pm", "From 3pm", "From 4pm"];
 const CHECK_OUT = ["By 10am", "By 11am", "By 12 noon"];
