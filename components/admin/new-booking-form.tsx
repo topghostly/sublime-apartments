@@ -7,6 +7,7 @@ import { isAvailable, nightsBetween } from "@/lib/booking";
 import { naira, nairaInput, parseNaira } from "@/lib/money";
 import { plural } from "@/lib/format";
 import { flatFree, type FlatTaken } from "@/lib/availability";
+import { FlatOptions } from "./flat-options";
 import { Field, FormMessage, SubmitButton, inputClass, invalidProps, useFormAction } from "./form-kit";
 
 export type BookableApartment = {
@@ -141,26 +142,27 @@ export function NewBookingForm({
               hint={
                 chosen && !flatOpen(chosen)
                   ? `${chosen.name} isn't free for these nights. Pick another flat.`
-                  : "The guest stays here. You can move them to another flat later."
+                  : nights
+                    ? "The guest stays here. You can move them to another flat later."
+                    : "This is how the flats are tonight. Pick the dates to see which are free for the stay."
               }
             >
+              {/* Browsers leave a greyed-out choice out of the form, and the server would then pick
+                  a flat itself. Sent from here, a flat that stopped being free is refused by name. */}
+              <input type="hidden" name="flat" value={flat} />
               <select
                 id="flat"
-                name="flat"
                 value={flat}
                 onChange={(ev) => setFlat(ev.target.value)}
                 className={inputClass}
                 {...invalidProps("flat", e.flat)}
               >
                 <option value="">First free flat</option>
-                {a.flats.map((f) => {
-                  const open = flatOpen(f);
-                  return (
-                    <option key={f.id} value={f.id} disabled={!open}>
-                      {open ? f.name : `${f.name}, taken`}
-                    </option>
-                  );
-                })}
+                <FlatOptions
+                  flats={a.flats}
+                  stay={nights ? { from: checkIn, to: checkOut } : undefined}
+                  today={today}
+                />
               </select>
             </Field>
           )}

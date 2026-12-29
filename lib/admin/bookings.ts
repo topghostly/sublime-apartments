@@ -1,8 +1,8 @@
-import { dayNumber } from "@/lib/format";
+import { dayNumber, formatDate } from "@/lib/format";
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 import type { Flat } from "@/content/types";
-import type { FlatTaken } from "@/lib/availability";
+import type { FlatTaken, Held } from "@/lib/availability";
 import type { AdminBooking, Block } from "./types";
 
 export function addDays(iso: string, days: number): string {
@@ -33,7 +33,9 @@ export function flatsTaken(
             name: f.name,
             taken: [
               ...mine.filter((b) => b.unitId === f.id).map((b) => ({ from: b.checkIn, to: b.checkOut })),
-              ...blocks.filter((b) => b.unitId === f.id).map((b) => ({ from: b.from, to: b.to })),
+              ...blocks
+                .filter((b) => b.unitId === f.id)
+                .map((b) => ({ from: b.from, to: b.to, blocked: true })),
             ],
           },
         ]
@@ -41,6 +43,22 @@ export function flatsTaken(
   );
   const unplaced = mine.filter((b) => !b.unitId || !flats.some((f) => f.id === b.unitId));
   return { flats, unplaced };
+}
+
+/**
+ * What stops a flat taking a stay from `from` to `to`, worded to follow its name: "occupied until
+ * Sat 2 Jan" when someone is in it today, "booked 10 to 12 Jan" for a stay still to come. Null
+ * when the flat is free.
+ */
+export function flatHeld(flat: { taken: Held[] }, from: string, to: string, today: string): string | null {
+  const [first] = flat.taken
+    .filter((h) => h.from < to && from < h.to)
+    .sort((a, b) => a.from.localeCompare(b.from));
+  if (!first) return null;
+  if (first.from <= today && today < first.to) {
+    return `${first.blocked ? "blocked" : "occupied"} until ${formatDate(first.to)}`;
+  }
+  return `${first.blocked ? "blocked" : "booked"} ${stayLabel(first.from, first.to)}`;
 }
 
 /** Paid in full is confirmed; anything less still waits for payment. */

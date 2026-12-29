@@ -85,7 +85,10 @@ export function peakUse(taken: Taken[], from: string): { used: number; night: st
 }
 
 /** A flat with what holds it: its own live bookings and blocks. */
-export type FlatTaken = { id: string; name: string; taken: DateRange[] };
+export type FlatTaken = { id: string; name: string; taken: Held[] };
+
+/** Nights a flat is held: by a guest, or taken off sale when `blocked`. */
+export type Held = DateRange & { blocked?: boolean };
 
 /** True when nothing in the flat overlaps the stay. Check-out day is free. */
 export function flatFree(flat: { taken: DateRange[] }, from: string, to: string): boolean {

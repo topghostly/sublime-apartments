@@ -290,6 +290,7 @@ export default async function BookingPage({ params, searchParams }: PageProps<"/
                 flats={flats}
                 checkIn={b.checkIn}
                 checkOut={b.checkOut}
+                today={today}
               />
             </Panel>
           )}

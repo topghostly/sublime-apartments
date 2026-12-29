@@ -6,6 +6,7 @@ import {
   arrivals,
   departures,
   displayStatus,
+  flatHeld,
   flatsTaken,
   inHouse,
   occupancy,
@@ -164,9 +165,40 @@ describe("flatsTaken", () => {
     const { flats, unplaced } = flatsTaken(apartment, list, blocks);
     expect(flats).toEqual([
       { id: "f1", name: "Flat 1", taken: [{ from: "2027-01-02", to: "2027-01-05" }] },
-      { id: "f2", name: "Flat 2", taken: [{ from: "2027-01-08", to: "2027-01-10" }] },
+      { id: "f2", name: "Flat 2", taken: [{ from: "2027-01-08", to: "2027-01-10", blocked: true }] },
     ]);
     expect(unplaced.map((x) => x.ref)).toEqual(["airbnb"]);
+  });
+});
+
+describe("flatHeld", () => {
+  const today = "2026-12-29";
+  const stays = [
+    { from: "2027-01-10", to: "2027-01-12" },
+    { from: "2026-12-28", to: "2027-01-02" },
+  ];
+
+  it("says nothing about a flat that is free for the nights asked", () => {
+    expect(flatHeld({ taken: stays }, "2027-01-02", "2027-01-10", today)).toBeNull();
+  });
+
+  it("says until when a flat with someone in it now is occupied", () => {
+    expect(flatHeld({ taken: stays }, today, "2026-12-30", today)).toBe("occupied until Sat 2 Jan");
+  });
+
+  it("gives the dates of a stay that hasn't started", () => {
+    expect(flatHeld({ taken: stays }, "2027-01-11", "2027-01-14", today)).toBe("booked 10 to 12 Jan");
+  });
+
+  it("names the earliest stay in the way", () => {
+    expect(flatHeld({ taken: stays }, "2027-01-01", "2027-01-14", today)).toBe("occupied until Sat 2 Jan");
+  });
+
+  it("tells blocked nights from a guest's", () => {
+    const now = [{ from: "2026-12-28", to: "2026-12-31", blocked: true }];
+    const later = [{ from: "2027-01-08", to: "2027-01-10", blocked: true }];
+    expect(flatHeld({ taken: now }, today, "2026-12-30", today)).toBe("blocked until Thu 31 Dec");
+    expect(flatHeld({ taken: later }, "2027-01-08", "2027-01-09", today)).toBe("blocked 8 to 10 Jan");
   });
 });
 

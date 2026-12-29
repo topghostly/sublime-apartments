@@ -4,6 +4,7 @@ import { useState } from "react";
 import { assignFlat } from "@/app/admin/actions";
 import type { FlatTaken } from "@/lib/availability";
 import { flatFree } from "@/lib/availability";
+import { FlatOptions } from "./flat-options";
 import { Field, FormMessage, SubmitButton, inputClass, invalidProps, useFormAction } from "./form-kit";
 
 /**
@@ -16,6 +17,7 @@ export function FlatForm({
   flats,
   checkIn,
   checkOut,
+  today,
 }: {
   bookingRef: string;
   /** The booking's flat now, if it has one. */
@@ -24,6 +26,7 @@ export function FlatForm({
   flats: FlatTaken[];
   checkIn: string;
   checkOut: string;
+  today: string;
 }) {
   const { state, pending, onSubmit, formRef } = useFormAction(assignFlat);
   const e = state.status === "error" ? (state.errors ?? {}) : {};
@@ -52,16 +55,11 @@ export function FlatForm({
           className={inputClass}
           {...invalidProps("flat", e.flat)}
         >
-          {flats
-            .filter((f) => f.id !== current)
-            .map((f) => {
-              const free = flatFree(f, checkIn, checkOut);
-              return (
-                <option key={f.id} value={f.id} disabled={!free}>
-                  {free ? f.name : `${f.name}, taken`}
-                </option>
-              );
-            })}
+          <FlatOptions
+            flats={flats.filter((f) => f.id !== current)}
+            stay={{ from: checkIn, to: checkOut }}
+            today={today}
+          />
         </select>
       </Field>
       <FormMessage state={state} />
