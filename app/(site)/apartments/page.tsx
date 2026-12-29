@@ -9,7 +9,7 @@ import { getListedApartments } from "@/lib/data/apartments";
 export const metadata: Metadata = {
   title: "Apartments",
   description:
-    "Serviced shortlet apartments in Lekki Phase 1, Lagos. Pick your dates, see what is free and book direct.",
+    "A single room, mini flats and two-bedroom apartments in Oba Ile, Akure. Pick your dates, see what is free and book direct.",
 };
 
 export default async function ApartmentsPage() {

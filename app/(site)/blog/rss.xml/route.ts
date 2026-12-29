@@ -7,7 +7,7 @@ export async function GET() {
   const xml = rssXml(await getPosts(), {
     title: `${site.name} blog`,
     url: site.url,
-    description: "Stories from Lekki, what is on in Lagos, and what we are learning as hosts.",
+    description: "Stories from Akure, what is on around town, and what we are learning as hosts.",
   });
   return new Response(xml, { headers: { "Content-Type": "application/rss+xml; charset=utf-8" } });
 }

@@ -8,7 +8,7 @@ import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { Logo, LogoMark } from "@/components/logo";
 import { Button } from "@/components/ui/button";
 import { Container } from "@/components/ui/container";
-import { nav, site } from "@/content/site";
+import { nav, site, telHref } from "@/content/site";
 
 /** Reads the pathname for active links. Wrap in <Suspense> (Cache Components). */
 export function SiteHeaderWithPath() {
@@ -153,7 +153,7 @@ export function SiteHeader({ pathname }: { pathname?: string }) {
             <div className="flex items-end justify-between gap-6">
               <div className="text-[0.9375rem] text-muted">
                 <p>{site.area}</p>
-                <a href={`tel:${site.phone.replace(/\s/g, "")}`} className="text-ink">
+                <a href={telHref(site.phone)} className="text-ink">
                   {site.phone}
                 </a>
               </div>

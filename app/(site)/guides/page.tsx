@@ -1,19 +1,17 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { MessageCircle } from "lucide-react";
 import { PageHeader } from "@/components/page-header";
 import { Container } from "@/components/ui/container";
-import { Button } from "@/components/ui/button";
 import { LogoMark } from "@/components/logo";
 import { GuideRow } from "@/components/guides/guide-row";
 import { guides } from "@/content/guides";
-import { site } from "@/content/site";
 import type { Guide } from "@/content/types";
+import { WhatsAppButton } from "@/components/whatsapp-button";
 
 export const metadata: Metadata = {
   title: "Guides",
   description:
-    "Practical notes for your stay in Lekki: getting here, getting around, and how the apartment works.",
+    "Practical notes for your stay at Sublime Apartments: arriving, leaving, and how the apartment works.",
   alternates: { canonical: "/guides" },
 };
 
@@ -27,7 +25,7 @@ export default function GuidesPage() {
         title="What to know before and during your stay"
         description={
           <>
-            Practical notes we keep up to date. For stories and what is on in Lagos, read the{" "}
+            Practical notes we keep up to date. For stories and what is on in Akure, read the{" "}
             <Link
               href="/blog"
               className="text-ink underline decoration-1 underline-offset-4 hover:no-underline"
@@ -65,9 +63,7 @@ export default function GuidesPage() {
               <p className="max-w-[44ch] text-[0.9375rem] leading-[1.6] text-muted">
                 Ask us on WhatsApp. If it is useful to other guests too, it becomes the next guide.
               </p>
-              <Button href={`https://wa.me/${site.whatsapp}`} icon={MessageCircle}>
-                Ask on WhatsApp
-              </Button>
+              <WhatsAppButton align="end">Ask on WhatsApp</WhatsAppButton>
             </div>
           </div>
         </div>

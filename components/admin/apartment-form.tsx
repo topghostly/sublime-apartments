@@ -7,7 +7,7 @@ import { amenityIcons } from "@/components/apartments/amenity-icon";
 import { Button } from "@/components/ui/button";
 import { FadeImage } from "@/components/ui/fade-image";
 import { AMENITY_OPTIONS, freeSlug, slugFor } from "@/lib/admin/schemas";
-import type { Apartment, AmenityIcon } from "@/content/types";
+import type { Apartment, AmenityIcon, Flat } from "@/content/types";
 import { Field, FormMessage, SubmitButton, inputClass, invalidProps, useFormAction } from "./form-kit";
 import { nairaInput } from "@/lib/money";
 import { PHOTO_ACCEPT, PHOTO_MAX_MB, toWebp } from "@/lib/photo-client";
@@ -27,7 +27,7 @@ type Photo = {
 
 const MAX_MB = PHOTO_MAX_MB;
 const ACCEPT = PHOTO_ACCEPT;
-const AREAS = ["Lekki Phase 1", "Ikoyi", "Victoria Island", "Oniru", "Ikate", "Banana Island"];
+const AREAS = ["Oba Ile"];
 const CHECK_IN = ["From 12 noon", "From 1pm", "From 2pm", "From 3pm", "From 4pm"];
 const CHECK_OUT = ["By 10am", "By 11am", "By 12 noon"];
 
@@ -78,6 +78,16 @@ export function ApartmentForm({
       : undefined);
   const [summary, setSummary] = useState(apartment?.summary ?? "");
   const [rules, setRules] = useState<string[]>(apartment?.houseRules ?? [""]);
+  const [flats, setFlats] = useState<Flat[]>(
+    apartment?.flats?.length ? apartment.flats : [{ name: "Flat 1" }],
+  );
+  // After a save the page comes back with the saved flats and their ids: use those, so a flat
+  // added a moment ago isn't sent as new again.
+  const [savedFlats, setSavedFlats] = useState(apartment?.flats);
+  if (apartment?.flats !== savedFlats) {
+    setSavedFlats(apartment?.flats);
+    if (apartment?.flats?.length) setFlats(apartment.flats);
+  }
   const [photos, setPhotos] = useState<Photo[]>(
     apartment?.images.map((img) => ({
       id: img.key ?? img.src,
@@ -207,7 +217,7 @@ export function ApartmentForm({
               list={`${uid}-areas`}
               value={area}
               onChange={(ev) => setArea(ev.target.value)}
-              placeholder="Lekki Phase 1"
+              placeholder="Oba Ile"
               className={inputClass}
               {...invalidProps("area", e.area)}
             />
@@ -443,8 +453,8 @@ export function ApartmentForm({
         )}
       </Section>
 
-      <Section title="Rooms and guests">
-        <div className="grid grid-cols-2 gap-5 md:grid-cols-5">
+      <Section title="Rooms and guests" hint="For one flat of this type. List every flat below.">
+        <div className="grid grid-cols-2 gap-5 md:grid-cols-3 xl:grid-cols-5">
           {(
             [
               ["bedrooms", "Bedrooms", apartment?.bedrooms],
@@ -472,14 +482,14 @@ export function ApartmentForm({
 
       <Section
         title="Prices"
-        hint="In naira, with kobo after a point if needed. The total a guest sees is nightly price times nights, plus cleaning."
+        hint="In naira, with kobo after a point if needed. The total a guest sees is nightly price times nights, plus cleaning. Leave the cleaning fee at 0 if there is none. With the deposit at 0, guests are told its amount is confirmed when they book."
       >
         <div className="grid gap-5 sm:grid-cols-2">
           {(
             [
               ["pricePerNight", "Price per night", apartment?.pricePerNight],
               ["cleaningFee", "Cleaning fee, per stay", apartment?.cleaningFee],
-              ["cautionFee", "Caution deposit", apartment?.cautionFee],
+              ["cautionFee", "Security deposit", apartment?.cautionFee],
             ] as const
           ).map(([key, label, value]) => (
             <Field key={key} label={label} name={key} error={e[key]}>
@@ -512,6 +522,65 @@ export function ApartmentForm({
             />
           </Field>
         </div>
+      </Section>
+
+      <Section
+        title="Flats"
+        hint="Every flat of this type, by the name the team uses for it. Each booking goes in one flat, and the website shows a night as booked only once every flat is taken."
+      >
+        <input
+          type="hidden"
+          name="flats"
+          value={JSON.stringify(flats.map((f) => ({ id: f.id, name: f.name })))}
+        />
+        <fieldset>
+          <legend className="sr-only">Flats</legend>
+          <ul className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
+            {flats.map((f, i) => {
+              const err = e[`flats.${i}.name`];
+              return (
+                <li key={f.id ?? `new-${i}`}>
+                  <div className="flex gap-2">
+                    <input
+                      aria-label={`Flat ${i + 1} name`}
+                      value={f.name}
+                      onChange={(ev) =>
+                        setFlats((all) => all.map((x, j) => (j === i ? { ...x, name: ev.target.value } : x)))
+                      }
+                      maxLength={30}
+                      placeholder="Flat 1"
+                      className={inputClass}
+                      {...invalidProps(`flat-${i}`, err)}
+                    />
+                    {flats.length > 1 && (
+                      <IconButton
+                        label={`Remove ${f.name || `flat ${i + 1}`}`}
+                        onClick={() => setFlats((all) => all.filter((_, j) => j !== i))}
+                        boxed
+                      >
+                        <X className="size-4" strokeWidth={1.5} />
+                      </IconButton>
+                    )}
+                  </div>
+                  {err && (
+                    <p id={`flat-${i}-error`} className="mt-1.5 text-[0.8125rem] text-bad">
+                      {err}
+                    </p>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+          {e.flats && <p className="mt-2 text-[0.8125rem] text-bad">{e.flats}</p>}
+          <button
+            type="button"
+            onClick={() => setFlats((all) => [...all, { name: nextFlatName(all) }])}
+            className="mt-3 inline-flex items-center gap-2 text-[0.9375rem] underline decoration-1 underline-offset-4 hover:no-underline"
+          >
+            <Plus aria-hidden="true" strokeWidth={1.5} className="size-4" />
+            Add a flat
+          </button>
+        </fieldset>
       </Section>
 
       <Section title="Amenities" hint="Tick what the apartment has. These show as a list with icons.">
@@ -582,7 +651,7 @@ export function ApartmentForm({
                       name="houseRules"
                       value={r}
                       onChange={(ev) => setRules((all) => all.map((x, j) => (j === i ? ev.target.value : x)))}
-                      placeholder="No parties or events."
+                      placeholder="No pets or animals."
                       className={inputClass}
                       {...invalidProps(`rule-${i}`, err)}
                     />
@@ -671,6 +740,17 @@ export function ApartmentForm({
       </div>
     </form>
   );
+}
+
+/** "Flat 9" after "Flat 8": the last name with its number moved on by one. */
+function nextFlatName(flats: Flat[]): string {
+  const last = flats.at(-1)?.name.trim() ?? "";
+  const m = last.match(/^(.*?)(\d+)$/);
+  const taken = new Set(flats.map((f) => f.name.trim().toLowerCase()));
+  for (let n = m ? Number(m[2]) + 1 : flats.length + 1; ; n++) {
+    const name = `${m ? m[1] : "Flat "}${n}`;
+    if (!taken.has(name.toLowerCase())) return name;
+  }
 }
 
 function IconButton({

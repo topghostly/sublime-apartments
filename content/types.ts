@@ -24,9 +24,14 @@ export type AmenityIcon =
   | "sparkles"
   | "washer"
   | "droplets"
-  | "concierge";
+  | "concierge"
+  | "lock"
+  | "leaf";
 
 export type Amenity = { icon: AmenityIcon; label: string };
+
+/** One flat of an apartment type, such as Flat 3. `id` is absent before it is saved. */
+export type Flat = { id?: string; name: string };
 
 export type Apartment = {
   /** Database id; absent on the local sample in content/apartments.ts. */
@@ -47,6 +52,10 @@ export type Apartment = {
   bedrooms: number;
   beds: number;
   bathrooms: number;
+  /** How many flats this listing has. Each booking takes one. */
+  units: number;
+  /** The flats themselves, in order. Admin only: the website gets the count. */
+  flats?: Flat[];
   sizeSqm?: number;
   images: Img[];
   amenities: Amenity[];
@@ -59,7 +68,7 @@ export type Apartment = {
   listed?: boolean;
   /** Retired in the admin: off the website, bookings kept. */
   archived?: boolean;
-  /** Nights that can't be booked: live bookings and blocks. */
+  /** Nights that can't be booked: every flat is taken by live bookings and blocks. */
   booked: DateRange[];
 };
 

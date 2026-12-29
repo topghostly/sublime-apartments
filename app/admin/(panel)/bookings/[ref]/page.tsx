@@ -1,17 +1,18 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { CircleCheck, Clock, MessageCircle, Phone, Trash2, XCircle } from "lucide-react";
+import { CircleAlert, CircleCheck, Clock, MessageCircle, Phone, Trash2, XCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Details, PageHead, Panel, StatusPill } from "@/components/admin/ui";
 import { QuickAction } from "@/components/admin/quick-action";
 import { apartmentName, digits, guestName, methodLabel, sourceLabel } from "@/components/admin/booking-bits";
 import { PaymentForm } from "@/components/admin/payment-form";
+import { FlatForm } from "@/components/admin/flat-form";
 import { FormMessage } from "@/components/admin/form-kit";
-import { getBooking, listPayments } from "@/lib/data/admin";
+import { getBooking, listBlocks, listBookings, listPayments } from "@/lib/data/admin";
 import { getApartmentForAdmin } from "@/lib/data/apartments";
 import { requirePermission } from "@/lib/auth/session";
 import { can } from "@/lib/auth/permissions";
-import { HOLD_HOURS, displayStatus, owed, stayLabel } from "@/lib/admin/bookings";
+import { HOLD_HOURS, displayStatus, flatsTaken, owed, stayLabel } from "@/lib/admin/bookings";
 import { lagosDateTime, lagosToday } from "@/lib/admin/time";
 import { requestTime } from "@/lib/admin/now";
 import { formatDate, naira, plural } from "@/lib/format";
@@ -27,7 +28,21 @@ export default async function BookingPage({ params, searchParams }: PageProps<"/
   const [now, b, payments] = await Promise.all([requestTime(), getBooking(ref), listPayments(ref)]);
   if (!b) notFound();
   const today = lagosToday(now);
-  const a = await getApartmentForAdmin(b.apartment);
+  const [a, others, blocks] = await Promise.all([
+    getApartmentForAdmin(b.apartment),
+    listBookings(),
+    listBlocks(b.apartment),
+  ]);
+  // Every flat with what holds it, leaving this booking out so it can move.
+  const flats = a
+    ? flatsTaken(
+        a,
+        others.filter((o) => o.ref !== b.ref),
+        blocks,
+      ).flats
+    : [];
+  const live = b.status !== "cancelled" && !b.holdExpired;
+  const canMove = live && b.checkOut > today && (flats.length > 1 || !b.unitId);
   // Bookings covers taking money for a booking; removing a payment needs Money.
   const canRemovePayments = can(user, "money");
   const nights = nightsBetween(b.checkIn, b.checkOut);
@@ -87,6 +102,14 @@ export default async function BookingPage({ params, searchParams }: PageProps<"/
             <Details
               rows={[
                 { label: "Apartment", value: apartmentName(b) },
+                ...(b.status === "cancelled"
+                  ? []
+                  : [
+                      {
+                        label: "Flat",
+                        value: b.unitName ?? <span className="text-warn">Not chosen yet</span>,
+                      },
+                    ]),
                 {
                   label: "Check-in",
                   value: `${formatDate(b.checkIn, { year: true })}${a ? `, ${a.checkIn.toLowerCase()}` : ""}`,
@@ -100,6 +123,15 @@ export default async function BookingPage({ params, searchParams }: PageProps<"/
               ]}
             />
           </Panel>
+
+          {live && !b.unitId && b.checkOut > today && (
+            <p className="flex gap-2.5 bg-warn/8 p-4 text-[0.9375rem] leading-[1.5]">
+              <CircleAlert aria-hidden="true" strokeWidth={1.5} className="mt-0.5 size-[1.125rem] shrink-0" />
+              {b.source === "airbnb"
+                ? "Airbnb doesn't say which flat this guest gets. Choose one so the team knows where to check them in."
+                : "This guest has no flat yet. Choose one so the team knows where to check them in."}
+            </p>
+          )}
 
           <Panel title="Payment">
             {b.source === "airbnb" ? (
@@ -148,8 +180,11 @@ export default async function BookingPage({ params, searchParams }: PageProps<"/
                     ...(a
                       ? [
                           {
-                            label: "Caution deposit",
-                            value: `${naira(a.cautionFee)}, collected at check-in and returned within 48 hours of check-out`,
+                            label: "Security deposit",
+                            value:
+                              a.cautionFee > 0
+                                ? `${naira(a.cautionFee)}, refundable`
+                                : "Not set for this apartment",
                           },
                         ]
                       : []),
@@ -243,6 +278,18 @@ export default async function BookingPage({ params, searchParams }: PageProps<"/
                       ]
                     : []),
                 ]}
+              />
+            </Panel>
+          )}
+          {canMove && (
+            <Panel title={b.unitId ? "Move to another flat" : "Choose a flat"}>
+              <FlatForm
+                key={b.unitId ?? "none"}
+                bookingRef={b.ref}
+                current={b.unitId}
+                flats={flats}
+                checkIn={b.checkIn}
+                checkOut={b.checkOut}
               />
             </Panel>
           )}

@@ -1,5 +1,5 @@
 /**
- * Demo data for the admin and the website: the 2-bedroom and studio apartments with their photos,
+ * Demo data for the admin and the website: the three unit types with their photos,
  * bookings, a block and enquiries. Run with `npm run db:seed`.
  *
  * Re-runnable: it replaces apartments, bookings, payments, blocks and enquiries, and uploads the photos
@@ -58,10 +58,11 @@ async function main() {
 
   console.log("Clearing apartments, bookings, blocks and enquiries…");
   await db.execute(
-    sql`truncate table ${schema.payments}, ${schema.apartmentPhotos}, ${schema.blocks}, ${schema.bookings}, ${schema.enquiries}, ${schema.apartments} restart identity cascade`,
+    sql`truncate table ${schema.payments}, ${schema.apartmentPhotos}, ${schema.blocks}, ${schema.bookings}, ${schema.enquiries}, ${schema.apartmentUnits}, ${schema.apartments} restart identity cascade`,
   );
 
   const ids = new Map<string, string>();
+  const flatIds = new Map<string, { id: string; name: string }[]>();
   const keep = new Set<string>();
   for (const [position, a] of sampleApartments.entries()) {
     const [row] = await db
@@ -92,6 +93,13 @@ async function main() {
       })
       .returning({ id: schema.apartments.id });
     ids.set(a.slug, row.id);
+    const flats = await db
+      .insert(schema.apartmentUnits)
+      .values(
+        (a.flats ?? [{ name: "Flat 1" }]).map((f, i) => ({ apartmentId: row.id, name: f.name, position: i })),
+      )
+      .returning({ id: schema.apartmentUnits.id, name: schema.apartmentUnits.name });
+    flatIds.set(a.slug, flats);
 
     console.log(`Uploading ${a.images.length} photos for ${a.name}…`);
     const photos = await Promise.all(
@@ -122,11 +130,20 @@ async function main() {
     if (!id) throw new Error(`No apartment ${slug}`);
     return id;
   };
+  /** The flat a demo stay names, or the only flat when the apartment has just one. */
+  const unitId = (slug: string, name?: string) => {
+    const flats = flatIds.get(slug) ?? [];
+    if (!name) return flats.length === 1 ? flats[0].id : null;
+    const flat = flats.find((f) => f.name === name);
+    if (!flat) throw new Error(`No ${name} in ${slug}`);
+    return flat.id;
+  };
 
   await db.insert(schema.bookings).values(
     demoBookings.map((b) => ({
       ref: b.ref,
       apartmentId: apartmentId(b.apartment),
+      unitId: b.status === "cancelled" ? null : unitId(b.apartment, b.unitName),
       checkIn: b.checkIn,
       checkOut: b.checkOut,
       guests: b.guests,
@@ -157,6 +174,7 @@ async function main() {
   await db.insert(schema.blocks).values(
     demoBlocks.map((b) => ({
       apartmentId: apartmentId(b.apartment),
+      unitId: unitId(b.apartment, b.unitName)!,
       from: b.from,
       to: b.to,
       reason: b.reason,

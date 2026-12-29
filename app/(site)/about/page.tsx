@@ -1,29 +1,27 @@
 import type { Metadata } from "next";
 import Image from "next/image";
-import { MessageCircle } from "lucide-react";
 import { PageHeader } from "@/components/page-header";
 import { Container } from "@/components/ui/container";
-import { Button } from "@/components/ui/button";
-import { site } from "@/content/site";
+import { WhatsAppButton } from "@/components/whatsapp-button";
 
 export const metadata: Metadata = {
   title: "About",
   description:
-    "Sublime Apartments runs serviced shortlet apartments in Lekki, Lagos, and looks after every stay directly.",
+    "Sublime Apartments runs serviced shortlet apartments in Oba Ile, Akure, and looks after every stay directly.",
 };
 
 const principles = [
   {
     title: "Things work",
-    text: "Power, water, air conditioning and internet are checked before every arrival. If something fails during your stay, we fix it, not the next guest.",
+    text: "Electricity and internet run 24 hours a day, and every door has a smart lock. If something stops working during your stay, we get it fixed then, not before the next guest.",
   },
   {
     title: "A person answers",
-    text: "You deal with the people who look after the apartment, on WhatsApp or by phone, at any hour. No call centre, no ticket number.",
+    text: "You deal with the people who look after the apartments, on WhatsApp or by phone, and a house manager is on hand at check-out. No call centre, no ticket number.",
   },
   {
     title: "The price is the price",
-    text: "Nightly rate, cleaning and a refundable deposit. That is the whole bill, and you see it before you ask to book.",
+    text: "One nightly rate for each unit, shown on the website before you ask to book, plus a refundable security deposit. No platform service fee on top.",
   },
 ];
 
@@ -32,8 +30,8 @@ export default function AboutPage() {
     <>
       <PageHeader
         eyebrow="About"
-        title="Shortlets in Lagos, run the way we would want them"
-        description="Sublime Apartments started with one apartment in Lekki Phase 1 and a simple standard: a shortlet in Lagos should be as dependable as home."
+        title="Shortlets in Akure, run the way we would want them"
+        description="Sublime Apartments is one address in Oba Ile with a single room, two mini flats and six two-bedroom apartments, all held to one standard: a shortlet should be as dependable as home."
       />
 
       <Container>
@@ -80,23 +78,21 @@ export default function AboutPage() {
         <div className="relative aspect-[4/3] overflow-hidden bg-surface lg:col-span-6">
           <Image
             draggable={false}
-            src="/images/lekki/skyline-water.webp"
-            alt="The Lagos skyline across the water"
+            src="/images/residence/dining.webp"
+            alt="Dining table and chairs with sunlight through a glass-block wall"
             fill
             sizes="(min-width: 1024px) 50vw, 100vw"
             className="object-cover"
           />
         </div>
         <div className="flex flex-col justify-end lg:col-span-5 lg:col-start-8">
-          <h2 className="max-w-[14ch] text-h2">We know Lagos, and we answer the phone</h2>
+          <h2 className="max-w-[14ch] text-h2">Ask us anything before you book</h2>
           <p className="mt-6 max-w-[44ch] text-[0.9375rem] leading-[1.6] text-muted">
-            Airport pickups, a driver for the day, groceries before you arrive or a table for dinner: ask, and
-            we will sort it or tell you who can.
+            Not sure which unit suits you, arriving late, or staying for a few weeks? Message us on WhatsApp
+            or call any of our numbers, and we will help you plan your stay.
           </p>
           <div className="mt-8">
-            <Button href={`https://wa.me/${site.whatsapp}`} icon={MessageCircle}>
-              Chat on WhatsApp
-            </Button>
+            <WhatsAppButton side="top">Chat on WhatsApp</WhatsAppButton>
           </div>
         </div>
       </Container>

@@ -6,8 +6,8 @@ import type { Apartment } from "@/content/types";
 import { BookingBar } from "@/components/booking/booking-bar";
 import { parseBooking, stayFit } from "@/lib/booking";
 import { formatDate, plural, toIso } from "@/lib/format";
-import { site } from "@/content/site";
 import { ApartmentListings } from "./apartment-listing";
+import { WhatsAppButton } from "@/components/whatsapp-button";
 
 /**
  * The apartments page's search: the dates bar, then every apartment saying whether it is
@@ -41,22 +41,23 @@ export function ApartmentSearch({ apartments }: { apartments: Apartment[] }) {
                     ? "Free for your dates"
                     : `${free} of ${apartments.length} apartments free`}
               </p>
-              <p className="mt-2 text-[0.9375rem] text-muted">
+              <div className="mt-2 text-[0.9375rem] text-muted">
                 {formatDate(stay.checkIn)} to {formatDate(stay.checkOut)}, {plural(stay.guests, "guest")}.
                 {free === 0 && (
                   <>
                     {" "}
                     Try other dates, or{" "}
-                    <a
-                      href={`https://wa.me/${site.whatsapp}`}
-                      className="text-ink underline decoration-1 underline-offset-4 hover:no-underline"
+                    <WhatsAppButton
+                      look="link"
+                      icon={false}
+                      className="inline text-ink underline decoration-1 underline-offset-4 hover:no-underline"
                     >
                       ask us on WhatsApp
-                    </a>{" "}
+                    </WhatsAppButton>{" "}
                     for the nearest free nights.
                   </>
                 )}
-              </p>
+              </div>
             </div>
             <Link
               href="/apartments"

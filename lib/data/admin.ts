@@ -27,6 +27,7 @@ const bookingColumns = {
   booking: schema.bookings,
   slug: schema.apartments.slug,
   apartmentName: schema.apartments.name,
+  unitName: schema.apartmentUnits.name,
   paid: paidSql,
   holdExpired: holdExpiredSql,
 };
@@ -35,15 +36,25 @@ type BookingRow = {
   booking: typeof schema.bookings.$inferSelect;
   slug: string;
   apartmentName: string;
+  unitName: string | null;
   paid: number;
   holdExpired: boolean;
 };
 
-function toBooking({ booking: b, slug, apartmentName, paid, holdExpired }: BookingRow): AdminBooking {
+function toBooking({
+  booking: b,
+  slug,
+  apartmentName,
+  unitName,
+  paid,
+  holdExpired,
+}: BookingRow): AdminBooking {
   return {
     ref: b.ref,
     apartment: slug,
     apartmentName,
+    unitId: opt(b.unitId),
+    unitName: opt(unitName),
     checkIn: b.checkIn,
     checkOut: b.checkOut,
     guests: opt(b.guests),
@@ -66,6 +77,7 @@ export async function listBookings(): Promise<AdminBooking[]> {
     .select(bookingColumns)
     .from(schema.bookings)
     .innerJoin(schema.apartments, eq(schema.apartments.id, schema.bookings.apartmentId))
+    .leftJoin(schema.apartmentUnits, eq(schema.apartmentUnits.id, schema.bookings.unitId))
     .orderBy(asc(schema.bookings.checkIn));
   return rows.map(toBooking);
 }
@@ -75,6 +87,7 @@ export async function getBooking(ref: string): Promise<AdminBooking | undefined>
     .select(bookingColumns)
     .from(schema.bookings)
     .innerJoin(schema.apartments, eq(schema.apartments.id, schema.bookings.apartmentId))
+    .leftJoin(schema.apartmentUnits, eq(schema.apartmentUnits.id, schema.bookings.unitId))
     .where(eq(schema.bookings.ref, ref))
     .limit(1);
   return row && toBooking(row);
@@ -118,17 +131,20 @@ export async function apartmentBookingCounts(apartmentId: string) {
 
 export async function listBlocks(apartmentSlug?: string): Promise<Block[]> {
   const rows = await db
-    .select({ block: schema.blocks, slug: schema.apartments.slug })
+    .select({ block: schema.blocks, slug: schema.apartments.slug, unitName: schema.apartmentUnits.name })
     .from(schema.blocks)
     .innerJoin(schema.apartments, eq(schema.apartments.id, schema.blocks.apartmentId))
+    .innerJoin(schema.apartmentUnits, eq(schema.apartmentUnits.id, schema.blocks.unitId))
     .where(apartmentSlug ? eq(schema.apartments.slug, apartmentSlug) : undefined)
     .orderBy(asc(schema.blocks.from));
-  return rows.map(({ block: b, slug }) => ({
+  return rows.map(({ block: b, slug, unitName }) => ({
     id: b.id,
     apartment: slug,
     from: b.from,
     to: b.to,
     reason: b.reason as BlockReason,
+    unitId: b.unitId,
+    unitName,
     note: opt(b.note),
   }));
 }

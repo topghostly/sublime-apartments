@@ -7,11 +7,11 @@ export default function PrivacyPage() {
   return (
     <LegalPage
       title="Privacy"
-      updated="18 December 2026"
+      updated="29 December 2026"
       sections={[
         {
           heading: "What we collect",
-          text: "When you enquire or book, we keep your name, phone number, email address, the dates of your stay and the number of guests. At check-in we see a government photo ID to confirm who is staying.",
+          text: "When you enquire or book, we keep your name, phone number, email address, the dates of your stay and the number of guests. To confirm a booking, we also ask for a valid means of identification.",
         },
         {
           heading: "Why we collect it",
@@ -27,7 +27,7 @@ export default function PrivacyPage() {
         },
         {
           heading: "Your rights",
-          text: "Under the Nigeria Data Protection Act you can ask to see, correct or delete the personal data we hold about you. Email us and we will reply within 30 days.",
+          text: "Under the Nigeria Data Protection Act you can ask to see, correct or delete the personal data we hold about you. Email us at sublimeapartmentng@gmail.com, or message us on WhatsApp, and we will reply within 30 days.",
         },
       ]}
     />

@@ -3,7 +3,7 @@ import Link from "next/link";
 import { Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { PageHead, Panel, StatusPill, Empty } from "@/components/admin/ui";
-import { apartmentName, guestName, sourceLabel } from "@/components/admin/booking-bits";
+import { needsFlat, placeName, guestName, sourceLabel } from "@/components/admin/booking-bits";
 import { listBookings } from "@/lib/data/admin";
 import { requirePermission } from "@/lib/auth/session";
 import { displayStatus, owed, stayLabel } from "@/lib/admin/bookings";
@@ -104,7 +104,8 @@ export default async function Bookings({ searchParams }: PageProps<"/admin/booki
                         {guestName(b)}
                       </Link>
                       <span className="block text-[0.8125rem] text-muted">
-                        {b.ref}, {apartmentName(b)}
+                        {b.ref}, {placeName(b)}
+                        {needsFlat(b, today) && <span className="text-warn">, no flat yet</span>}
                       </span>
                     </td>
                     <td className="px-3 py-4">

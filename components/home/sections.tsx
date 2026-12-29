@@ -1,6 +1,6 @@
 import { FadeImage as Image } from "@/components/ui/fade-image";
 import Link from "next/link";
-import { MessageCircle } from "lucide-react";
+import { MapPin, Phone } from "lucide-react";
 import { Container } from "@/components/ui/container";
 import { SectionHeader } from "@/components/ui/section-header";
 import { Button } from "@/components/ui/button";
@@ -10,7 +10,8 @@ import { AmenityList } from "@/components/apartments/amenity-list";
 import { GalleryGrid } from "@/components/gallery/gallery-grid";
 import { BlogCard } from "@/components/blog/blog-card";
 import type { Apartment, BlogPost } from "@/content/types";
-import { site } from "@/content/site";
+import { site, telHref } from "@/content/site";
+import { WhatsAppButton } from "@/components/whatsapp-button";
 
 export function Intro({ apartment: a }: { apartment: Apartment }) {
   return (
@@ -18,7 +19,7 @@ export function Intro({ apartment: a }: { apartment: Apartment }) {
       <Container>
         <SectionHeader
           eyebrow={`${a.name}, ${a.area}`}
-          title="Somewhere quiet to come back to after a long Lagos day"
+          title="Somewhere quiet to come back to at the end of the day"
           description={a.summary}
           action={
             <Button href={`/apartments/${a.slug}`} variant="outline">
@@ -60,8 +61,8 @@ export function Gallery({ apartment: a }: { apartment: Apartment }) {
       <Container>
         <SectionHeader
           eyebrow="Inside"
-          title="Afternoon light in every room"
-          description="Both bedrooms have their own bathroom. The living room, kitchen and dining table share one open space that faces the balcony."
+          title="Furnished and ready when you arrive"
+          description="Every unit has air conditioning, a water heater for hot showers and a smart lock on the door."
         />
         <div className="mt-12 md:mt-16">
           {/* Lead with rooms not already shown above; the viewer still has every photo. */}
@@ -77,10 +78,10 @@ export function Amenities({ apartment: a }: { apartment: Apartment }) {
     <section className="mt-28 bg-surface py-24 md:mt-40 md:py-32">
       <Container className="grid gap-12 lg:grid-cols-12 lg:gap-8">
         <div className="lg:col-span-5">
-          <h2 className="max-w-[14ch] text-h2">Power, water and Wi‑Fi, sorted before you arrive</h2>
+          <h2 className="max-w-[14ch] text-h2">Electricity and internet, around the clock</h2>
           <p className="mt-6 max-w-[40ch] text-[0.9375rem] leading-[1.6] text-muted">
-            The things that usually go wrong in a Lagos rental are the first things we check. If something
-            does fail, you message us and we fix it.
+            Both stay on 24 hours a day, and the doors open with a smart lock. If something stops working
+            during your stay, message us and we will get it fixed.
           </p>
           <div className="relative mt-10 hidden aspect-[4/5] max-w-sm overflow-hidden lg:block">
             <Image
@@ -108,9 +109,11 @@ export function Catalog({ apartments }: { apartments: Apartment[] }) {
         <SectionHeader
           eyebrow="Apartments"
           title={
-            apartments.length === 1 ? "One home, looked after properly" : "A few homes, looked after properly"
+            apartments.length === 1
+              ? "One home, looked after properly"
+              : "A room or a whole flat, at one address"
           }
-          description={`We would rather run ${apartments.length === 1 ? "one shortlet" : "a few shortlets"} well than list twenty. New ones are added only once they meet the same standard.`}
+          description="Every unit is looked after by the same people, so the standard is the same whichever you choose."
           action={
             <Link
               href="/apartments"
@@ -136,8 +139,8 @@ const steps = [
     text: "Your dates and guest count arrive in one message. We reply with the total and how to pay, and hold the dates while you do.",
   },
   {
-    title: "Let yourself in",
-    text: "The day before, we send directions, the gate code and the Wi‑Fi password. Check in any time after 2pm.",
+    title: "Arrive from 2pm",
+    text: "Bring a valid means of identification, which we need to confirm your booking. Check-out is by 12 noon on your last day.",
   },
 ];
 
@@ -151,9 +154,7 @@ export function HowItWorks() {
             No platform service fee, and the person who answers is the person who looks after the apartment.
           </p>
           <div className="mt-8">
-            <Button href={`https://wa.me/${site.whatsapp}`} icon={MessageCircle}>
-              Chat on WhatsApp
-            </Button>
+            <WhatsAppButton>Chat on WhatsApp</WhatsAppButton>
           </div>
         </div>
         <ol className="lg:col-span-6 lg:col-start-7">
@@ -175,56 +176,34 @@ export function HowItWorks() {
   );
 }
 
-const places = [
-  { name: "Restaurants on Admiralty Way", time: "5 min" },
-  { name: "Lekki Conservation Centre", time: "10 min" },
-  { name: "Elegushi Beach", time: "10 min" },
-  { name: "Ikoyi, over the Link Bridge", time: "15 min" },
-  { name: "Victoria Island", time: "20 min" },
-  { name: "Murtala Muhammed Airport", time: "50 min" },
-];
-
 export function Location() {
   return (
     <section className="pt-28 md:pt-40">
       <Container>
         <SectionHeader
-          eyebrow="Lekki Phase 1"
-          title="Close to the island, away from the noise"
-          description="A residential street a few minutes from Admiralty Way. Drive times below are outside rush hour, which in Lagos makes a real difference."
+          eyebrow="Location"
+          title="On a quiet street just inside Oba Ile First Gate"
+          description="A calm, secure residential part of Oba Ile, on the edge of Akure."
         />
-        <div className="mt-12 grid gap-10 md:mt-16 lg:grid-cols-12 lg:gap-8">
-          <div className="relative aspect-[4/3] overflow-hidden bg-surface lg:col-span-7">
-            <Image
-              draggable={false}
-              src="/images/lekki/lagoon-aerial.webp"
-              alt="Aerial view of the Lagos lagoon, bridge and island skyline"
-              fill
-              sizes="(min-width: 1024px) 58vw, 100vw"
-              className="object-cover"
-            />
-          </div>
-          <div className="flex flex-col justify-between gap-10 lg:col-span-4 lg:col-start-9">
-            <ul>
-              {places.map((p) => (
-                <li
-                  key={p.name}
-                  className="flex items-baseline justify-between gap-6 border-b border-line py-4 first:border-t"
-                >
-                  <span className="text-[0.9375rem]">{p.name}</span>
-                  <span className="shrink-0 text-[0.9375rem] text-muted tabular-nums">{p.time}</span>
-                </li>
-              ))}
-            </ul>
-            <div className="relative hidden aspect-[3/2] overflow-hidden lg:block">
-              <Image
-                draggable={false}
-                src="/images/lekki/bridge-dusk.webp"
-                alt="The Lekki-Ikoyi Link Bridge at dusk"
-                fill
-                sizes="30vw"
-                className="object-cover"
-              />
+        <div className="mt-12 grid gap-10 border-t border-line pt-10 md:mt-16 lg:grid-cols-12 lg:gap-8">
+          <address className="text-h2 not-italic lg:col-span-7">
+            No. 2 Kayode Falowo Street
+            <br />
+            Oba Ile First Gate
+            <br />
+            Akure, Ondo State
+          </address>
+          <div className="flex flex-col items-start gap-6 lg:col-span-4 lg:col-start-9 lg:pt-3">
+            <p className="max-w-[42ch] text-[0.9375rem] leading-[1.6] text-muted">
+              Coming for the first time? Open the street in Google Maps, or call us for directions.
+            </p>
+            <div className="flex flex-wrap gap-3">
+              <Button href={site.maps} target="_blank" icon={MapPin}>
+                Get directions
+              </Button>
+              <Button href={telHref(site.phone)} variant="outline" icon={Phone}>
+                Call {site.phone}
+              </Button>
             </div>
           </div>
         </div>
@@ -239,8 +218,8 @@ export function BlogTeaser({ posts }: { posts: BlogPost[] }) {
       <Container>
         <SectionHeader
           eyebrow="Blog"
-          title="Notes from Lekki"
-          description="What is on in Lagos, places we like to eat, and what we are learning as hosts."
+          title="Notes from Akure"
+          description="What is on in Akure, places we like to eat, and what we are learning as hosts."
           action={
             <Link
               href="/blog"
@@ -266,7 +245,7 @@ export function ClosingCta() {
       <div className="relative overflow-hidden bg-ink text-paper">
         <Image
           draggable={false}
-          src="/images/lekki/bridge-night.webp"
+          src="/images/residence/bedroom-main.webp"
           alt=""
           fill
           sizes="100vw"
@@ -282,9 +261,9 @@ export function ClosingCta() {
             <Button href="/apartments" variant="light" size="lg">
               Check availability
             </Button>
-            <Button href={`https://wa.me/${site.whatsapp}`} variant="light" size="lg" icon={MessageCircle}>
+            <WhatsAppButton variant="light" size="lg" side="top">
               WhatsApp us
-            </Button>
+            </WhatsAppButton>
           </div>
         </Container>
       </div>

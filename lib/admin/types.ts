@@ -12,6 +12,9 @@ export type AdminBooking = {
   /** `yyyy-mm-dd`; `checkOut` is exclusive. */
   checkIn: string;
   checkOut: string;
+  /** The flat the guest stays in. Missing until someone picks one, as for Airbnb stays. */
+  unitId?: string;
+  unitName?: string;
   /** Airbnb's feed doesn't say how many guests. */
   guests?: number;
   source: BookingSource;
@@ -67,6 +70,9 @@ export type Block = {
   from: string;
   to: string;
   reason: BlockReason;
+  /** The flat it takes off sale. The demo data names it; the database gives the id too. */
+  unitId?: string;
+  unitName: string;
   note?: string;
 };
 

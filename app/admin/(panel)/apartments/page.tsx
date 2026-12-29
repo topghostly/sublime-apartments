@@ -59,7 +59,8 @@ export default async function ApartmentsAdmin() {
                   <StatusPill status={a.listed ? "Listed" : "Hidden"} />
                 </div>
                 <p className="mt-1 text-[0.9375rem] text-muted">
-                  {a.area}, {naira(a.pricePerNight)} a night
+                  {a.area}, {a.units > 1 && `${a.units} flats, `}
+                  {naira(a.pricePerNight)} a night
                 </p>
               </div>
             </Link>

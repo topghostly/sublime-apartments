@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { Clock, KeyRound, MapPin } from "lucide-react";
+import { Clock, IdCard, MapPin } from "lucide-react";
 import { Container } from "@/components/ui/container";
 import { GalleryGrid } from "@/components/gallery/gallery-grid";
 import { ApartmentFacts } from "@/components/apartments/apartment-facts";
@@ -121,12 +121,12 @@ export default async function ApartmentPage({ params }: PageProps<"/apartments/[
                     Check-out {a.checkOut.toLowerCase()}
                   </li>
                   <li className="flex items-start gap-3 border-t border-line pt-3">
-                    <KeyRound
+                    <IdCard
                       aria-hidden="true"
                       strokeWidth={1.5}
                       className="mt-1 size-4 shrink-0 text-muted"
                     />
-                    Self check-in. The full address and gate code are sent the day before you arrive.
+                    Bring a valid means of identification. We need it to confirm your booking.
                   </li>
                 </ul>
               </div>

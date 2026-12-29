@@ -1,31 +1,69 @@
-import type { Apartment } from "./types";
+import type { Amenity, Apartment } from "./types";
 import { kobo } from "../lib/money";
 
-// Placeholder details until the client confirms prices, size and rules.
-// Photos are licensed stand-ins (docs/credits.md) until the real shoot.
+// The client's three unit types, from his flyer and house rules (December 2026). Prices are per
+// night. The flyer gives no cleaning fee, deposit amount, minimum stay or room sizes, so those
+// stay at zero or unset and the site leaves them out until he confirms them in the admin.
+// Photos are licensed stand-ins (docs/credits.md) until the real photos arrive.
+
+const shared: Amenity[] = [
+  { icon: "power", label: "24-hour electricity" },
+  { icon: "wifi", label: "24-hour internet" },
+  { icon: "lock", label: "Smart lock doors" },
+  { icon: "snowflake", label: "Air conditioning" },
+  { icon: "droplets", label: "Water heater for hot showers" },
+];
+
+const setting: Amenity[] = [
+  { icon: "shield", label: "Safe, secure environment" },
+  { icon: "leaf", label: "Quiet, serene area" },
+];
+
+/** The client's house rules, worded for the website. */
+function houseRules(guests: number, { kitchen }: { kitchen: boolean }): string[] {
+  return [
+    `Only the guests registered with us may stay, up to ${guests}.`,
+    "No pets or animals, for any reason. If one is found, the booking ends without a refund.",
+    "Please don't rearrange the furniture.",
+    "No eating in the bedrooms.",
+    ...(kitchen ? ["Clean the kitchen after you use it."] : []),
+    "Switch off the lights, water heater, air conditioning and electronics when you aren't using them or when you go out.",
+    "Close the windows and lock the doors when you leave.",
+    "Tell the house manager at least 30 minutes before you check out, so they can inspect the apartment. Without that, the security deposit may be kept.",
+    "Leaving after 12 noon is charged as a full extra day.",
+    "Any damage to the apartment is paid for in full before you leave.",
+  ];
+}
+
+/**
+ * The flats of one type, in order. The seed creates them in the admin. These names are
+ * placeholders until the door numbers are confirmed; rename them on each apartment's admin page.
+ */
+const flats = (...names: string[]) => ({ units: names.length, flats: names.map((name) => ({ name })) });
+
 export const apartments: Apartment[] = [
   {
-    slug: "2-bedroom-lekki-phase-1",
+    slug: "2-bedroom-oba-ile",
     name: "2-Bedroom Apartment",
-    area: "Lekki Phase 1",
-    city: "Lagos",
-    tagline: "Two bedrooms, steady power and a quiet street in Lekki Phase 1.",
+    area: "Oba Ile",
+    city: "Akure",
+    tagline: "Two bedrooms, a living room and a full kitchen, for up to four guests.",
     summary:
-      "A two-bedroom apartment for up to four guests, ten minutes from Admiralty Way. Both bedrooms have their own bathroom, the power stays on, and someone answers the phone at any hour.",
+      "A two-bedroom apartment in Oba Ile, Akure, with a living room, a fitted kitchen and a washing machine of its own. Electricity and internet run around the clock, and the doors open with a smart lock.",
     description: [
-      "A two-bedroom apartment on a quiet street in Lekki Phase 1, set up for people who are in Lagos to get something done, whether that is a week of meetings, a family visit or a wedding weekend, and who want to come back to somewhere calm.",
-      "The living room opens onto a balcony with afternoon light. The kitchen is fully equipped, so you can cook a proper meal or just make coffee before the traffic starts. There is a desk with a good chair by the window, and fibre internet that holds up on video calls.",
-      "Both bedrooms have their own bathroom. The main bedroom has a king bed and the second has a queen, and each has its own air conditioning. Power runs on the grid with an inverter and a generator behind it, so the lights and the AC stay on.",
+      "A two-bedroom apartment in a quiet, secure part of Oba Ile, just inside First Gate. It suits a family visiting Akure, colleagues on a work trip, or anyone who wants more room than a hotel gives them.",
+      "The living room has a sofa, a dining table and a TV. The kitchen is fitted and has its own washing machine, so a longer stay is easy.",
+      "Both bedrooms have air conditioning, and a water heater means hot showers. Electricity and internet are on 24 hours a day.",
     ],
-    pricePerNight: kobo(150_000),
-    cleaningFee: kobo(20_000),
-    cautionFee: kobo(100_000),
-    minNights: 2,
+    pricePerNight: kobo(120_000),
+    cleaningFee: 0,
+    cautionFee: 0,
+    minNights: 1,
     maxGuests: 4,
     bedrooms: 2,
     beds: 2,
     bathrooms: 2,
-    sizeSqm: 120,
+    ...flats("Flat 1", "Flat 2", "Flat 3", "Flat 4", "Flat 5", "Flat 6"),
     images: [
       { src: "/images/residence/lounge.webp", alt: "Green sofa by a window with a view of city towers" },
       {
@@ -52,72 +90,46 @@ export const apartments: Apartment[] = [
         src: "/images/residence/bathroom.webp",
         alt: "Bright bathroom with a freestanding bath and twin basins",
       },
-      { src: "/images/residence/workspace.webp", alt: "Desk by the window, set up for work" },
-      {
-        src: "/images/residence/linen.webp",
-        alt: "Fresh white bed linen striped with light from the blinds",
-      },
       { src: "/images/residence/towels.webp", alt: "Folded towels in a patch of evening sun" },
     ],
     amenities: [
-      { icon: "power", label: "24-hour power: grid, inverter and generator" },
-      { icon: "wifi", label: "Fibre Wi‑Fi, fine for video calls" },
-      { icon: "snowflake", label: "Air conditioning in every room" },
-      { icon: "shield", label: "Gated street with a guard at night" },
-      { icon: "car", label: "Parking for one car" },
-      { icon: "kitchen", label: "Full kitchen with a gas cooker and microwave" },
-      { icon: "tv", label: "Smart TV with Netflix and DStv" },
-      { icon: "desk", label: "Desk and proper chair" },
-      { icon: "washer", label: "Washing machine and iron" },
-      { icon: "droplets", label: "Treated water and hot showers" },
-      { icon: "sparkles", label: "Cleaning every three days" },
-      { icon: "concierge", label: "Host on WhatsApp, any hour" },
+      ...shared,
+      { icon: "kitchen", label: "Fitted kitchen" },
+      { icon: "washer", label: "Washing machine in the apartment" },
+      { icon: "tv", label: "TV in the living room" },
+      ...setting,
     ],
-    houseRules: [
-      "No parties or events.",
-      "No smoking inside the apartment. The balcony is fine.",
-      "Up to four guests stay overnight. Day visitors are welcome until 10pm.",
-      "Quiet hours are from 10pm to 7am.",
-      "Bring a government photo ID to check in.",
-      "We hold a ₦100,000 caution deposit and return it within 48 hours of check-out.",
-    ],
+    houseRules: houseRules(4, { kitchen: true }),
     checkIn: "From 2pm",
     checkOut: "By 12 noon",
-    booked: [
-      { from: "2026-12-16", to: "2026-12-20" },
-      { from: "2026-12-24", to: "2026-12-28" },
-      { from: "2026-12-31", to: "2027-01-03" },
-      { from: "2027-01-08", to: "2027-01-10" },
-      { from: "2027-01-15", to: "2027-01-18" },
-      { from: "2027-02-06", to: "2027-02-09" },
-    ],
+    booked: [],
   },
   {
-    slug: "studio-lekki-phase-1",
-    name: "Studio Apartment",
-    area: "Lekki Phase 1",
-    city: "Lagos",
-    tagline: "An open-plan studio for one or two, with a proper desk and a view over the city.",
+    slug: "mini-flat-oba-ile",
+    name: "Mini Flat",
+    area: "Oba Ile",
+    city: "Akure",
+    tagline: "A one-bedroom flat with its own living room and kitchen, for up to two guests.",
     summary:
-      "A studio for up to two guests, set up for work trips and short stays. One open room with a queen bed, a desk by the window and a full kitchen, plus a dining corner and a walk-in shower.",
+      "A mini flat for up to two guests: a bedroom, a separate living room and a fitted kitchen with a washing machine. Electricity and internet run around the clock.",
     description: [
-      "One open room on a high floor in Lekki Phase 1, with the bed at one end and a desk at the other, by a window that looks across the city. It suits one person in Lagos for work, or a couple who want somewhere quiet and close to everything.",
-      "The kitchen has walnut cabinets, a stone counter, an oven and a gas hob, so you can cook properly or just make breakfast at the bar. The dining corner seats four if a friend comes round.",
-      "The bed is a queen with good linen. The bathroom has a walk-in shower with hot water. Power runs on the grid with an inverter and a generator behind it, and the fibre internet holds up on video calls.",
+      "A mini flat is a one-bedroom flat with its own living room and kitchen, so you get a private bedroom and somewhere separate to sit, eat and work. It suits a couple, or one person staying in Akure for more than a night or two.",
+      "The kitchen is fitted and has a washing machine, and the bedroom has air conditioning. A water heater means hot showers, and the doors open with a smart lock.",
+      "Electricity and internet are on 24 hours a day, in a quiet, secure part of Oba Ile, just inside First Gate.",
     ],
-    pricePerNight: kobo(85_000),
-    cleaningFee: kobo(15_000),
-    cautionFee: kobo(50_000),
+    pricePerNight: kobo(100_000),
+    cleaningFee: 0,
+    cautionFee: 0,
     minNights: 1,
     maxGuests: 2,
-    bedrooms: 0,
+    bedrooms: 1,
     beds: 1,
     bathrooms: 1,
-    sizeSqm: 48,
+    ...flats("Flat 7", "Flat 8"),
     images: [
       {
-        src: "/images/studio/studio-room.webp",
-        alt: "Open-plan studio with a wooden desk, a made bed and the city through tall windows",
+        src: "/images/studio/dining.webp",
+        alt: "Dining table by a wall of windows, with the living area beyond",
       },
       {
         src: "/images/studio/kitchen.webp",
@@ -132,39 +144,61 @@ export const apartments: Apartment[] = [
         alt: "Breakfast bar with three white stools and a stone counter",
       },
       {
-        src: "/images/studio/dining.webp",
-        alt: "Dining table by a wall of windows, with the living area beyond",
-      },
-      {
         src: "/images/studio/bathroom.webp",
         alt: "Bright bathroom with a walk-in shower, a bath and a white vanity",
-      },
-      {
-        src: "/images/studio/bedside.webp",
-        alt: "Bedside table and lamp in low evening light",
       },
       { src: "/images/studio/linen.webp", alt: "Soft white bedding and cushions on the queen bed" },
     ],
     amenities: [
-      { icon: "power", label: "24-hour power: grid, inverter and generator" },
-      { icon: "wifi", label: "Fibre Wi‑Fi, fine for video calls" },
-      { icon: "desk", label: "Desk by the window and a proper chair" },
-      { icon: "snowflake", label: "Air conditioning" },
-      { icon: "kitchen", label: "Full kitchen with an oven and gas hob" },
-      { icon: "shield", label: "Building with a guard and lift" },
-      { icon: "tv", label: "Smart TV with Netflix" },
-      { icon: "washer", label: "Washing machine and iron" },
-      { icon: "droplets", label: "Hot walk-in shower" },
-      { icon: "concierge", label: "Host on WhatsApp, any hour" },
+      ...shared,
+      { icon: "kitchen", label: "Fitted kitchen" },
+      { icon: "washer", label: "Washing machine in the flat" },
+      ...setting,
     ],
-    houseRules: [
-      "No parties or events.",
-      "No smoking inside the apartment.",
-      "Up to two guests stay overnight. Day visitors are welcome until 10pm.",
-      "Quiet hours are from 10pm to 7am.",
-      "Bring a government photo ID to check in.",
-      "We hold a ₦50,000 caution deposit and return it within 48 hours of check-out.",
+    houseRules: houseRules(2, { kitchen: true }),
+    checkIn: "From 2pm",
+    checkOut: "By 12 noon",
+    booked: [],
+  },
+  {
+    slug: "single-room-oba-ile",
+    name: "Single Room",
+    area: "Oba Ile",
+    city: "Akure",
+    tagline: "A private room for one or two guests, for a night or a short stay.",
+    summary:
+      "Our most affordable option: a private room for up to two guests, with air conditioning, a smart lock on the door, and electricity and internet around the clock.",
+    description: [
+      "A private room for a night or a short stay in Akure, for one person or a couple who need a comfortable bed rather than a whole flat.",
+      "The room has air conditioning, a water heater for hot showers and a smart lock on the door. Electricity and internet are on 24 hours a day, in a quiet, secure part of Oba Ile, just inside First Gate.",
     ],
+    pricePerNight: kobo(50_000),
+    cleaningFee: 0,
+    cautionFee: 0,
+    minNights: 1,
+    maxGuests: 2,
+    bedrooms: 1,
+    beds: 1,
+    bathrooms: 1,
+    ...flats("Room 1"),
+    images: [
+      {
+        src: "/images/studio/studio-room.webp",
+        alt: "Room with a made bed, a wooden desk and tall windows",
+      },
+      {
+        src: "/images/residence/linen.webp",
+        alt: "Fresh white bed linen striped with light from the blinds",
+      },
+      { src: "/images/studio/bedside.webp", alt: "Bedside table and lamp in low evening light" },
+      {
+        src: "/images/residence/wall-light.webp",
+        alt: "A warm wall light glowing beside the bed at night",
+      },
+      { src: "/images/residence/workspace.webp", alt: "Small desk by the window" },
+    ],
+    amenities: [...shared, ...setting],
+    houseRules: houseRules(2, { kitchen: false }),
     checkIn: "From 2pm",
     checkOut: "By 12 noon",
     booked: [],

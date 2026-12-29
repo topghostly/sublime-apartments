@@ -9,7 +9,7 @@ import { getEnquiry, listBlocks, listBookings } from "@/lib/data/admin";
 import { getAllApartments } from "@/lib/data/apartments";
 import { requirePermission } from "@/lib/auth/session";
 import { can } from "@/lib/auth/permissions";
-import { clashingBooking } from "@/lib/admin/schemas";
+import { leastFree } from "@/lib/availability";
 import { stayLabel } from "@/lib/admin/bookings";
 import { lagosDateTime } from "@/lib/admin/time";
 import { requestTime } from "@/lib/admin/now";
@@ -30,27 +30,31 @@ export default async function EnquiryPage({ params }: PageProps<"/admin/enquirie
 
   const first = e.name.split(" ")[0];
   const dates = e.checkIn && e.checkOut ? stayLabel(e.checkIn, e.checkOut) : null;
-  // Free if any listed apartment is open for those nights (no booking or block in the way).
-  let clash: { ref: string } | undefined;
+  // For each listed apartment: how many flats are free on every night asked for.
+  let open: { slug: string; name: string; units: number; free: number; maxGuests: number }[] = [];
   let freeApartment: string | undefined;
   if (e.checkIn && e.checkOut) {
-    const range = { from: e.checkIn, to: e.checkOut };
+    const { checkIn, checkOut } = e;
     const [apartments, bookings, blocks] = await Promise.all([
       getAllApartments(),
       listBookings(),
       listBlocks(),
     ]);
-    const taken = apartments
+    open = apartments
       .filter((a) => a.listed)
-      .map(
-        (a) =>
-          clashingBooking({ apartment: a.slug, ...range }, bookings) ??
-          (blocks.some((b) => b.apartment === a.slug && b.from < range.to && range.from < b.to)
-            ? { ref: "a block" }
-            : undefined),
-      );
-    clash = taken.length && taken.every(Boolean) ? taken[0] : undefined;
-    freeApartment = apartments.filter((a) => a.listed).find((_, i) => !taken[i])?.slug;
+      .map((a) => {
+        const taken = [
+          ...bookings
+            .filter((b) => b.apartment === a.slug && b.status !== "cancelled" && !b.holdExpired)
+            .map((b) => ({ from: b.checkIn, to: b.checkOut })),
+          ...blocks.filter((b) => b.apartment === a.slug),
+        ];
+        const { free } = leastFree(taken, a.units, checkIn, checkOut);
+        return { slug: a.slug, name: a.name, units: a.units, free, maxGuests: a.maxGuests };
+      })
+      .filter((a) => a.free > 0);
+    // Prefer one that sleeps everyone, for the "Make a booking" link.
+    freeApartment = (open.find((a) => a.maxGuests >= (e.guests ?? 1)) ?? open[0])?.slug;
   }
   // Turn the enquiry into a booking with the guest's details filled in.
   const bookingLink =
@@ -109,10 +113,17 @@ export default async function EnquiryPage({ params }: PageProps<"/admin/enquirie
                       { label: "Dates", value: `${dates}, ${nightsBetween(e.checkIn, e.checkOut)} nights` },
                       {
                         label: "Available",
-                        value: clash ? (
-                          <span className="text-bad">No, overlaps {clash.ref}</span>
+                        value: open.length ? (
+                          <span className="text-ok">
+                            Yes:{" "}
+                            {open
+                              .map((a) => (a.units > 1 ? `${a.name} (${a.free} of ${a.units} free)` : a.name))
+                              .join(", ")}
+                          </span>
                         ) : (
-                          <span className="text-ok">Yes, those nights are free</span>
+                          <span className="text-bad">
+                            No, every flat is taken on at least one of those nights
+                          </span>
                         ),
                       },
                     ]

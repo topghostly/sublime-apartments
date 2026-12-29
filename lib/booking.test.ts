@@ -6,8 +6,9 @@ import {
   parseBooking,
   quote,
   stayFit,
-  whatsappUrl,
+  bookingMessage,
 } from "./booking";
+import { telHref, whatsappHref } from "@/content/site";
 import type { Apartment } from "@/content/types";
 
 const apt = {
@@ -92,24 +93,32 @@ describe("quote", () => {
   });
 });
 
-describe("whatsappUrl", () => {
-  it("builds a wa.me link with the stay details", () => {
-    const url = whatsappUrl("2348000000000", apt, {
+describe("bookingMessage", () => {
+  it("writes out the stay details", () => {
+    const text = bookingMessage(apt, {
       checkIn: "2026-12-19",
       checkOut: "2026-12-22",
       guests: 2,
     });
-    expect(url.startsWith("https://wa.me/2348000000000?text=")).toBe(true);
-    const text = decodeURIComponent(url.split("?text=")[1]);
     expect(text).toContain("2-Bedroom Apartment");
     expect(text).toContain("Sat 19 Dec 2026");
     expect(text).toContain("Tue 22 Dec 2026");
     expect(text).toContain("2 guests");
   });
   it("still works without dates", () => {
-    const text = decodeURIComponent(whatsappUrl("2348000000000", apt, { guests: 1 }).split("?text=")[1]);
+    const text = bookingMessage(apt, { guests: 1 });
     expect(text).toContain("2-Bedroom Apartment");
     expect(text).toContain("1 guest");
+  });
+});
+
+describe("whatsappHref and telHref", () => {
+  it("turn a local number into its international form", () => {
+    expect(whatsappHref("0807 908 0147")).toBe("https://wa.me/2348079080147");
+    expect(whatsappHref("0803 848 9466", "Hi & hello")).toBe(
+      "https://wa.me/2348038489466?text=Hi%20%26%20hello",
+    );
+    expect(telHref("0808 177 4281")).toBe("tel:+2348081774281");
   });
 });
 

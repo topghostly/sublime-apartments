@@ -1,26 +1,33 @@
 import type { Metadata } from "next";
-import { Clock, Mail, MapPin, MessageCircle, Phone } from "lucide-react";
+import { Mail, MapPin, MessageCircle, Phone, type LucideIcon } from "lucide-react";
 import { PageHeader } from "@/components/page-header";
 import { Container } from "@/components/ui/container";
 import { ContactForm } from "@/components/contact/contact-form";
-import { site } from "@/content/site";
+import { site, telHref, whatsappHref } from "@/content/site";
 
 export const metadata: Metadata = {
   title: "Contact",
-  description: "WhatsApp, call or email Sublime Apartments to book a shortlet in Lekki, Lagos.",
+  description: "WhatsApp or call Sublime Apartments to book a shortlet in Oba Ile, Akure.",
 };
 
-const ways = [
-  {
+type Way = { icon: LucideIcon; label: string; value: string; href?: string };
+
+const ways: Way[] = [
+  // One row per line. Only the first of each kind is labelled, so they read as one group.
+  ...site.whatsapp.map((phone, i) => ({
     icon: MessageCircle,
-    label: "WhatsApp",
-    value: "Fastest for bookings",
-    href: `https://wa.me/${site.whatsapp}`,
-  },
-  { icon: Phone, label: "Phone", value: site.phone, href: `tel:${site.phone.replace(/\s/g, "")}` },
+    label: i === 0 ? "WhatsApp" : "",
+    value: phone,
+    href: whatsappHref(phone),
+  })),
+  ...site.phones.map((phone, i) => ({
+    icon: Phone,
+    label: i === 0 ? "Phone" : "",
+    value: phone,
+    href: telHref(phone),
+  })),
   { icon: Mail, label: "Email", value: site.email, href: `mailto:${site.email}` },
-  { icon: MapPin, label: "Area", value: site.area },
-  { icon: Clock, label: "Hours", value: site.hours },
+  { icon: MapPin, label: "Address", value: site.address, href: site.maps },
 ];
 
 export default function ContactPage() {
@@ -29,11 +36,11 @@ export default function ContactPage() {
       <PageHeader
         eyebrow="Contact"
         title="Ask us anything about your stay"
-        description="For dates and prices, WhatsApp is quickest. We share the exact address once your booking is confirmed."
+        description="For dates and prices, WhatsApp is quickest. You can also call or email us."
       />
       <Container className="grid gap-16 pb-28 md:pb-40 lg:grid-cols-12 lg:gap-8">
         <ul className="lg:col-span-5">
-          {ways.map(({ icon: Icon, label, value, href }) => {
+          {ways.map(({ icon: Icon, label, value, href }, i) => {
             const inner = (
               <>
                 <Icon aria-hidden="true" strokeWidth={1.5} className="size-5 shrink-0" />
@@ -42,7 +49,7 @@ export default function ContactPage() {
               </>
             );
             return (
-              <li key={label} className="border-t border-line last:border-b">
+              <li key={i} className="border-t border-line last:border-b">
                 {href ? (
                   <a
                     href={href}

@@ -109,7 +109,7 @@ export default async function BlogPostPage({ params }: PageProps<"/blog/[slug]">
             </div>
             <div className="mt-10 flex flex-wrap items-center gap-4 bg-surface p-6">
               <p className="mr-auto max-w-[36ch] text-[0.9375rem]">
-                Planning a stay in Lekki? We are happy to help with dates and plans.
+                Planning a stay in Akure? We are happy to help with dates and plans.
               </p>
               <Button href="/apartments" size="sm">
                 See the apartments

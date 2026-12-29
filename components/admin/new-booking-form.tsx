@@ -6,6 +6,7 @@ import type { DateRange } from "@/content/types";
 import { isAvailable, nightsBetween } from "@/lib/booking";
 import { naira, nairaInput, parseNaira } from "@/lib/money";
 import { plural } from "@/lib/format";
+import { flatFree, type FlatTaken } from "@/lib/availability";
 import { Field, FormMessage, SubmitButton, inputClass, invalidProps, useFormAction } from "./form-kit";
 
 export type BookableApartment = {
@@ -16,6 +17,9 @@ export type BookableApartment = {
   cleaningFee: number;
   minNights: number;
   maxGuests: number;
+  /** Each flat with the bookings and blocks that hold it. */
+  flats: FlatTaken[];
+  /** Nights where every flat is taken. */
   booked: DateRange[];
 };
 
@@ -50,12 +54,17 @@ export function NewBookingForm({
   const [checkIn, setCheckIn] = useState(prefill.checkIn ?? "");
   const [checkOut, setCheckOut] = useState(prefill.checkOut ?? "");
   const [agreed, setAgreed] = useState("");
+  const [flat, setFlat] = useState("");
 
   const a = apartments.find((x) => x.slug === slug);
   const nights = nightsBetween(checkIn, checkOut);
   const usual = a && nights ? nights * a.pricePerNight + a.cleaningFee : null;
   const agreedKobo = agreed.trim() ? parseNaira(agreed) : null;
   const free = a && nights ? isAvailable(a.booked, checkIn, checkOut) : true;
+  const several = (a?.flats.length ?? 0) > 1;
+  const flatOpen = (f: FlatTaken) => !nights || flatFree(f, checkIn, checkOut);
+  const chosen = a?.flats.find((f) => f.id === flat);
+  const noFlat = Boolean(a && nights && free && a.flats.length && !a.flats.some(flatOpen));
 
   return (
     <form ref={formRef} onSubmit={onSubmit} noValidate className="grid gap-8 lg:grid-cols-3">
@@ -67,7 +76,10 @@ export function NewBookingForm({
               id="apartment"
               name="apartment"
               value={slug}
-              onChange={(ev) => setSlug(ev.target.value)}
+              onChange={(ev) => {
+                setSlug(ev.target.value);
+                setFlat("");
+              }}
               className={inputClass}
               {...invalidProps("apartment", e.apartment)}
             >
@@ -121,6 +133,37 @@ export function NewBookingForm({
               />
             </Field>
           </div>
+          {a && several && (
+            <Field
+              label="Flat"
+              name="flat"
+              error={e.flat}
+              hint={
+                chosen && !flatOpen(chosen)
+                  ? `${chosen.name} isn't free for these nights. Pick another flat.`
+                  : "The guest stays here. You can move them to another flat later."
+              }
+            >
+              <select
+                id="flat"
+                name="flat"
+                value={flat}
+                onChange={(ev) => setFlat(ev.target.value)}
+                className={inputClass}
+                {...invalidProps("flat", e.flat)}
+              >
+                <option value="">First free flat</option>
+                {a.flats.map((f) => {
+                  const open = flatOpen(f);
+                  return (
+                    <option key={f.id} value={f.id} disabled={!open}>
+                      {open ? f.name : `${f.name}, taken`}
+                    </option>
+                  );
+                })}
+              </select>
+            </Field>
+          )}
         </section>
 
         <section className="space-y-5 border-t border-line pt-8">
@@ -220,7 +263,15 @@ export function NewBookingForm({
               </dl>
               {!free && (
                 <p role="alert" className="bg-bad/8 p-3 text-[0.875rem] leading-[1.5] text-bad">
-                  These nights overlap another booking or blocked dates. Pick other dates.
+                  {several
+                    ? "Every flat is taken on at least one of these nights. Pick other dates."
+                    : "These nights overlap another booking or blocked dates. Pick other dates."}
+                </p>
+              )}
+              {noFlat && (
+                <p role="alert" className="bg-bad/8 p-3 text-[0.875rem] leading-[1.5] text-bad">
+                  There&apos;s room on each night, but no one flat is free for the whole stay. Move a booking
+                  to another flat first, or pick other dates.
                 </p>
               )}
               {free && nights < a.minNights && (

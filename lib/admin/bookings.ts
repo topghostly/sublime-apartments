@@ -1,7 +1,9 @@
 import { dayNumber } from "@/lib/format";
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-import type { AdminBooking } from "./types";
+import type { Flat } from "@/content/types";
+import type { FlatTaken } from "@/lib/availability";
+import type { AdminBooking, Block } from "./types";
 
 export function addDays(iso: string, days: number): string {
   return new Date((dayNumber(iso) + days) * 86_400_000).toISOString().slice(0, 10);
@@ -12,6 +14,34 @@ export const HOLD_HOURS = 24;
 
 /** Cancelled bookings and unpaid ones whose hold ran out no longer take up the dates. */
 const live = (b: AdminBooking) => b.status !== "cancelled" && !b.holdExpired;
+
+/**
+ * Each flat of an apartment with the live bookings and blocks that hold it, and the live
+ * bookings not yet given a flat (each still needs one).
+ */
+export function flatsTaken(
+  apartment: { slug: string; flats?: Flat[] },
+  bookings: AdminBooking[],
+  blocks: Block[],
+): { flats: FlatTaken[]; unplaced: AdminBooking[] } {
+  const mine = bookings.filter((b) => b.apartment === apartment.slug && live(b));
+  const flats = (apartment.flats ?? []).flatMap((f) =>
+    f.id
+      ? [
+          {
+            id: f.id,
+            name: f.name,
+            taken: [
+              ...mine.filter((b) => b.unitId === f.id).map((b) => ({ from: b.checkIn, to: b.checkOut })),
+              ...blocks.filter((b) => b.unitId === f.id).map((b) => ({ from: b.from, to: b.to })),
+            ],
+          },
+        ]
+      : [],
+  );
+  const unplaced = mine.filter((b) => !b.unitId || !flats.some((f) => f.id === b.unitId));
+  return { flats, unplaced };
+}
 
 /** Paid in full is confirmed; anything less still waits for payment. */
 export function statusAfterPayment(total: number, paid: number): "confirmed" | "awaiting-payment" {
@@ -57,20 +87,29 @@ export function displayStatus(b: AdminBooking, today: string): DisplayStatus {
   return "Confirmed";
 }
 
-/** Booked nights in a month (`yyyy-mm`) for one apartment. Blocks don't count as occupancy. */
-export function occupancy(bookings: AdminBooking[], apartment: string, month: string) {
+/**
+ * Booked nights in a month (`yyyy-mm`) across the apartments, against every unit's nights:
+ * six 2-bedrooms give six nights a day. Blocks don't count as occupancy.
+ */
+export function occupancy(
+  bookings: AdminBooking[],
+  apartments: { slug: string; units: number }[],
+  month: string,
+) {
+  const slugs = new Set(apartments.map((a) => a.slug));
   const start = `${month}-01`;
   const [y, m] = month.split("-").map(Number);
   const end = m === 12 ? `${y + 1}-01-01` : `${y}-${String(m + 1).padStart(2, "0")}-01`;
   const nightsInMonth = dayNumber(end) - dayNumber(start);
   const nights = bookings
-    .filter((b) => live(b) && b.apartment === apartment)
+    .filter((b) => live(b) && slugs.has(b.apartment))
     .reduce((sum, b) => {
       const from = Math.max(dayNumber(b.checkIn), dayNumber(start));
       const to = Math.min(dayNumber(b.checkOut), dayNumber(end));
       return sum + Math.max(0, to - from);
     }, 0);
-  return { nights, nightsInMonth, percent: Math.round((nights / nightsInMonth) * 100) };
+  const capacity = nightsInMonth * apartments.reduce((sum, a) => sum + a.units, 0);
+  return { nights, capacity, percent: capacity ? Math.round((nights / capacity) * 100) : 0 };
 }
 
 /** What's left to pay, in kobo. Nothing for cancelled bookings. */

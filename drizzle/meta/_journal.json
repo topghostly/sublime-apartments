@@ -29,6 +29,13 @@
       "when": 1798145041596,
       "tag": "0003_post_versions",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1798537328984,
+      "tag": "0004_flats",
+      "breakpoints": true
     }
   ]
 }

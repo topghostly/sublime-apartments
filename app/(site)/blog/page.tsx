@@ -9,7 +9,7 @@ import { getPosts } from "@/lib/data/blog";
 
 export const metadata: Metadata = {
   title: "Blog",
-  description: "Stories from Lekki, what is on in Lagos, and what we are learning as hosts.",
+  description: "Stories from Akure, what is on around town, and what we are learning as hosts.",
   alternates: { canonical: "/blog" },
 };
 
@@ -19,8 +19,8 @@ export default async function BlogPage() {
     <>
       <PageHeader
         eyebrow="Blog"
-        title="Stories from Lekki and from hosting"
-        description="Places we like, what is on in Lagos, and what we are learning as hosts. For practical notes on your stay, see the guides."
+        title="Stories from Akure and from hosting"
+        description="Places we like, what is on in Akure, and what we are learning as hosts. For practical notes on your stay, see the guides."
         action={
           <Link
             href="/blog/rss.xml"
@@ -72,8 +72,8 @@ export default async function BlogPage() {
           <div className="border-t border-line pt-10">
             <p className="text-h3">The first post is on its way.</p>
             <p className="mt-3 max-w-[48ch] text-[0.9375rem] leading-[1.6] text-muted">
-              Until then, the guides cover the drive from the airport, getting around Lagos, and power and
-              Wi-Fi in the apartment.
+              Until then, the guides cover arriving and leaving, the house rules, and electricity and internet
+              during your stay.
             </p>
             <Link
               href="/guides"

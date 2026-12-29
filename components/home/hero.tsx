@@ -1,10 +1,9 @@
 "use client";
 
 import { motion, useReducedMotion } from "motion/react";
-import { MessageCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Container } from "@/components/ui/container";
-import { site } from "@/content/site";
+import { WhatsAppButton } from "@/components/whatsapp-button";
 
 // A soft band of blur behind the text: strongest at the bottom, gone by the middle of the
 // screen, with no edge. The rest of the video stays sharp.
@@ -59,27 +58,28 @@ export function Hero() {
       <div className="absolute inset-x-0 bottom-0 pb-36 md:pb-44">
         <Container>
           <motion.p {...enter(0.1)} className="text-[0.9375rem] text-paper/80">
-            Shortlet apartments in Lekki Phase 1, Lagos
+            Shortlet apartments in Oba Ile, Akure
           </motion.p>
           <motion.h1 {...enter(0.2)} className="mt-4 max-w-[15ch] text-display text-balance md:mt-6">
-            A calm place to land in Lagos
+            A quiet place to stay in Akure
           </motion.h1>
           <motion.div {...enter(0.35)} className="mt-8 grid gap-7 md:mt-10 md:grid-cols-12 md:items-end">
             <p className="max-w-[40ch] text-lead text-paper/85 md:col-span-6">
-              Power that stays on, a host who picks up, and a better rate when you book with us directly.
+              Electricity and internet around the clock, smart locks on every door, and a house manager on
+              hand.
             </p>
             {/* Main button first on phones; on wide screens it sits at the far right. */}
             <div className="flex flex-wrap items-center gap-x-6 gap-y-3 md:col-span-6 md:flex-row-reverse md:justify-start">
               <Button href="/apartments" variant="light" size="lg">
                 See the apartments
               </Button>
-              <a
-                href={`https://wa.me/${site.whatsapp}`}
+              <WhatsAppButton
+                look="link"
+                side="top"
                 className="inline-flex h-14 items-center gap-2.5 text-[1.0625rem] text-paper/90 underline decoration-paper/30 decoration-1 underline-offset-[6px] transition-colors hover:text-paper hover:decoration-paper"
               >
-                <MessageCircle aria-hidden="true" strokeWidth={1.5} className="size-5" />
                 Ask on WhatsApp
-              </a>
+              </WhatsAppButton>
             </div>
           </motion.div>
         </Container>

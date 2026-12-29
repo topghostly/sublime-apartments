@@ -5,7 +5,7 @@ import { after } from "next/server";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { refresh, updateTag } from "next/cache";
-import { and, count, eq, gt, inArray, isNull, lt, ne, notInArray, sql } from "drizzle-orm";
+import { and, asc, count, eq, gt, inArray, isNull, lt, ne, notInArray, sql } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
 import {
   AMENITY_OPTIONS,
@@ -20,6 +20,8 @@ import { HOLD_HOURS, stayLabel, statusAfterPayment } from "@/lib/admin/bookings"
 import { holdExpiredSql } from "@/lib/data/admin";
 import { lagosToday } from "@/lib/admin/time";
 import { nightsBetween } from "@/lib/booking";
+import { leastFree, peakUse } from "@/lib/availability";
+import { formatDate, plural } from "@/lib/format";
 import { naira } from "@/lib/money";
 import { APARTMENTS_TAG } from "@/lib/data/apartments";
 import { requirePermission, requireUser, startSession, type CurrentUser } from "@/lib/auth/session";
@@ -107,14 +109,17 @@ export async function requestPhotoUpload(
 export async function saveApartment(_: FormState, form: FormData): Promise<FormState> {
   await requirePermission("apartments");
   let photos: unknown = [];
+  let flats: unknown = [];
   try {
     photos = JSON.parse(String(form.get("photos") ?? "[]"));
+    flats = JSON.parse(String(form.get("flats") ?? "[]"));
   } catch {}
   const parsed = apartmentSchema.safeParse({
     ...Object.fromEntries(form),
     amenities: form.getAll("amenities"),
     houseRules: form.getAll("houseRules").filter((r) => String(r).trim()),
     photos,
+    flats,
   });
   if (!parsed.success) return invalid(parsed.error);
   const a = parsed.data;
@@ -194,6 +199,7 @@ export async function saveApartment(_: FormState, form: FormData): Promise<FormS
         ? (await tx.update(schema.apartments).set(values).where(eq(schema.apartments.id, id)).returning())[0]
             .id
         : (await tx.insert(schema.apartments).values(values).returning())[0].id;
+      await saveFlats(tx, apartmentId, a.flats);
 
       const keep = a.photos.map((p) => p.key);
       const gone = await tx
@@ -212,6 +218,7 @@ export async function saveApartment(_: FormState, form: FormData): Promise<FormS
         .values(a.photos.map((p, position) => ({ apartmentId, key: p.key, alt: p.alt, position })));
     });
   } catch (err) {
+    if (err instanceof Refused) return err.state;
     // Someone else saved the same address a moment ago: answer as the check above would.
     if (uniqueViolation(err, "apartments_slug_unique"))
       return (await slugTaken()) ?? failed("Please try again.");
@@ -234,46 +241,112 @@ export async function saveApartment(_: FormState, form: FormData): Promise<FormS
 /* ---------- Dates: one clash rule for blocks, bookings and holds ---------- */
 
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
+type Flat = { id: string; name: string };
+type Holder = { from: string; to: string; unitId: string | null; ref?: string };
+
+/** "Flat 1", "Flat 1 and Flat 2", "Flat 1, Flat 2 and Flat 3". */
+const listOf = (names: string[]) =>
+  names.length < 2 ? (names[0] ?? "") : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
 
 /**
- * What already takes any night from `from` to `to` (exclusive): a booking that isn't cancelled
- * and whose hold hasn't run out, or a block. Check-out day is free, as on the calendar.
+ * An apartment's flats and everything holding them from `from` to `to` (exclusive): bookings that
+ * aren't cancelled and whose hold hasn't run out, and blocks. Check-out day is free, as on the
+ * calendar. Locks the apartment until the transaction ends, so two people can't take the same
+ * flat, or the last one, at once.
+ */
+async function nightsIn(tx: Tx, apartmentId: string, from: string, to: string, exceptRef?: string) {
+  await tx
+    .select({ id: schema.apartments.id })
+    .from(schema.apartments)
+    .where(eq(schema.apartments.id, apartmentId))
+    .for("update");
+  const [flats, booked, blocked] = await Promise.all([
+    tx
+      .select({ id: schema.apartmentUnits.id, name: schema.apartmentUnits.name })
+      .from(schema.apartmentUnits)
+      .where(eq(schema.apartmentUnits.apartmentId, apartmentId))
+      .orderBy(asc(schema.apartmentUnits.position), asc(schema.apartmentUnits.name)),
+    tx
+      .select({
+        ref: schema.bookings.ref,
+        from: schema.bookings.checkIn,
+        to: schema.bookings.checkOut,
+        unitId: schema.bookings.unitId,
+      })
+      .from(schema.bookings)
+      .where(
+        and(
+          eq(schema.bookings.apartmentId, apartmentId),
+          ne(schema.bookings.status, "cancelled"),
+          sql`not ${holdExpiredSql}`,
+          lt(schema.bookings.checkIn, to),
+          gt(schema.bookings.checkOut, from),
+          exceptRef ? ne(schema.bookings.ref, exceptRef) : undefined,
+        ),
+      )
+      .orderBy(asc(schema.bookings.checkIn)),
+    tx
+      .select({ from: schema.blocks.from, to: schema.blocks.to, unitId: schema.blocks.unitId })
+      .from(schema.blocks)
+      .where(
+        and(
+          eq(schema.blocks.apartmentId, apartmentId),
+          lt(schema.blocks.from, to),
+          gt(schema.blocks.to, from),
+        ),
+      )
+      .orderBy(asc(schema.blocks.from)),
+  ]);
+  return { flats, holders: [...booked, ...blocked] as Holder[], from, to };
+}
+type Nights = Awaited<ReturnType<typeof nightsIn>>;
+
+/** "booking SA-2413 in Flat 2 (30 Dec to 2 Jan)", naming the flat only when there are several. */
+function describe(n: Nights, h: Holder): string {
+  const flat = n.flats.length > 1 ? n.flats.find((f) => f.id === h.unitId)?.name : undefined;
+  const what = h.ref ? `booking ${h.ref}` : "blocked dates";
+  return `${what}${flat ? ` in ${flat}` : ""} (${stayLabel(h.from, h.to)})`;
+}
+
+/**
+ * Null when at least `need` flats are free on every night, counting bookings not yet given a
+ * flat. Otherwise what is in the way, worded to follow "Those dates overlap".
+ */
+function shortOf(n: Nights, need = 1): string | null {
+  const total = Math.max(1, n.flats.length);
+  const { free, night } = leastFree(n.holders, total, n.from, n.to);
+  if (free >= need) return null;
+  const covering = n.holders.filter((h) => h.from <= night && night < h.to);
+  if (covering.length === 1 || total === 1) return describe(n, covering[0]);
+  const bookings = covering.some((h) => h.ref);
+  const blocks = covering.some((h) => !h.ref);
+  const what = bookings && blocks ? "bookings and blocked dates" : bookings ? "bookings" : "blocked dates";
+  return free === 0
+    ? `${what} that take all ${total} flats on ${formatDate(night)}`
+    : `${what} that leave only ${free} of ${total} flats free on ${formatDate(night)}`;
+}
+
+/** What already holds this flat on one of the nights, worded to follow "Those dates overlap". */
+function flatClash(n: Nights, flatId: string): string | null {
+  const h = n.holders.find((x) => x.unitId === flatId);
+  return h ? describe(n, h) : null;
+}
+
+/** Flats with nothing on any of the nights, in order. */
+function freeFlats(n: Nights): Flat[] {
+  return n.flats.filter((f) => !n.holders.some((h) => h.unitId === f.id));
+}
+
+/**
+ * For bringing back a booking whose hold ran out: null when its nights, and its own flat if it
+ * has one, are still free. Otherwise what took them.
  */
 async function findClash(
   tx: Tx,
-  apartmentId: string,
-  from: string,
-  to: string,
-  exceptRef?: string,
+  b: { apartmentId: string; checkIn: string; checkOut: string; ref: string; unitId: string | null },
 ): Promise<string | null> {
-  const [booking] = await tx
-    .select({
-      ref: schema.bookings.ref,
-      checkIn: schema.bookings.checkIn,
-      checkOut: schema.bookings.checkOut,
-    })
-    .from(schema.bookings)
-    .where(
-      and(
-        eq(schema.bookings.apartmentId, apartmentId),
-        ne(schema.bookings.status, "cancelled"),
-        sql`not ${holdExpiredSql}`,
-        lt(schema.bookings.checkIn, to),
-        gt(schema.bookings.checkOut, from),
-        exceptRef ? ne(schema.bookings.ref, exceptRef) : undefined,
-      ),
-    )
-    .limit(1);
-  if (booking) return `booking ${booking.ref} (${stayLabel(booking.checkIn, booking.checkOut)})`;
-
-  const [block] = await tx
-    .select({ from: schema.blocks.from, to: schema.blocks.to })
-    .from(schema.blocks)
-    .where(
-      and(eq(schema.blocks.apartmentId, apartmentId), lt(schema.blocks.from, to), gt(schema.blocks.to, from)),
-    )
-    .limit(1);
-  return block ? `blocked dates (${stayLabel(block.from, block.to)})` : null;
+  const n = await nightsIn(tx, b.apartmentId, b.checkIn, b.checkOut, b.ref);
+  return shortOf(n) ?? (b.unitId ? flatClash(n, b.unitId) : null);
 }
 
 /**
@@ -289,39 +362,207 @@ async function lockApartment(tx: Tx, slug: string) {
   return apt;
 }
 
+/** Everything holding a flat on or after `from`: live bookings and holds, and blocks. */
+async function takenFrom(tx: Tx, apartmentId: string, from: string): Promise<Holder[]> {
+  const [booked, blocked] = await Promise.all([
+    tx
+      .select({
+        ref: schema.bookings.ref,
+        from: schema.bookings.checkIn,
+        to: schema.bookings.checkOut,
+        unitId: schema.bookings.unitId,
+      })
+      .from(schema.bookings)
+      .where(
+        and(
+          eq(schema.bookings.apartmentId, apartmentId),
+          ne(schema.bookings.status, "cancelled"),
+          sql`not ${holdExpiredSql}`,
+          gt(schema.bookings.checkOut, from),
+        ),
+      ),
+    tx
+      .select({ from: schema.blocks.from, to: schema.blocks.to, unitId: schema.blocks.unitId })
+      .from(schema.blocks)
+      .where(and(eq(schema.blocks.apartmentId, apartmentId), gt(schema.blocks.to, from))),
+  ]);
+  return [...booked, ...blocked];
+}
+
 const holdEnds = () => new Date(Date.now() + HOLD_HOURS * 3_600_000);
+
+/** Stops a transaction and undoes its writes, answering the form with `state`. */
+class Refused extends Error {
+  constructor(readonly state: FormState) {
+    super(state.message);
+  }
+}
+
+/**
+ * Brings an apartment's flats in line with the form: renames and reorders the ones kept, adds the
+ * new ones and removes the rest. Refuses to remove a flat with a stay or block still to come, or
+ * to leave fewer flats than some night already has taken.
+ */
+async function saveFlats(tx: Tx, apartmentId: string, wanted: { id?: string; name: string }[]) {
+  const existing = await tx
+    .select({ id: schema.apartmentUnits.id, name: schema.apartmentUnits.name })
+    .from(schema.apartmentUnits)
+    .where(eq(schema.apartmentUnits.apartmentId, apartmentId));
+  const kept = new Set(wanted.flatMap((f) => (f.id && existing.some((e) => e.id === f.id) ? [f.id] : [])));
+  const removed = existing.filter((e) => !kept.has(e.id));
+
+  if (removed.length) {
+    const today = lagosToday(new Date());
+    const ahead = await takenFrom(tx, apartmentId, today);
+    for (const f of removed) {
+      const h = ahead.find((x) => x.unitId === f.id);
+      if (!h) continue;
+      const what = h.ref ? `booking ${h.ref}` : "blocked dates";
+      throw new Refused(
+        failed(
+          `${f.name} has ${what} (${stayLabel(h.from, h.to)}) still to come. ${h.ref ? "Move the guest to another flat" : "Remove the block"} first, or keep ${f.name}.`,
+          { flats: `${f.name} is still in use.` },
+        ),
+      );
+    }
+    const peak = peakUse(ahead, today);
+    if (peak.used > wanted.length) {
+      throw new Refused(
+        failed(
+          `${plural(peak.used, "flat")} ${peak.used === 1 ? "is" : "are"} already taken on ${formatDate(peak.night)}.`,
+          { flats: `Keep at least ${peak.used} flats, or cancel bookings first.` },
+        ),
+      );
+    }
+    await tx.delete(schema.apartmentUnits).where(
+      inArray(
+        schema.apartmentUnits.id,
+        removed.map((f) => f.id),
+      ),
+    );
+  }
+
+  // Kept flats first take a name no one would type, so swapping two names never breaks the
+  // one-name-per-flat rule halfway through.
+  const keep = wanted.flatMap((f, position) =>
+    f.id && kept.has(f.id) ? [{ ...f, id: f.id, position }] : [],
+  );
+  for (const f of keep) {
+    await tx
+      .update(schema.apartmentUnits)
+      .set({ name: `~${f.id}` })
+      .where(eq(schema.apartmentUnits.id, f.id));
+  }
+  for (const f of keep) {
+    await tx
+      .update(schema.apartmentUnits)
+      .set({ name: f.name, position: f.position })
+      .where(eq(schema.apartmentUnits.id, f.id));
+  }
+  const added = wanted.flatMap((f, position) =>
+    f.id && kept.has(f.id) ? [] : [{ apartmentId, name: f.name, position }],
+  );
+  if (added.length) await tx.insert(schema.apartmentUnits).values(added);
+}
 
 /* ---------- Calendar ---------- */
 
 export async function blockDates(_: FormState, form: FormData): Promise<FormState> {
   const user = await requirePermission("bookings");
-  const parsed = blockSchema.safeParse(Object.fromEntries(form));
+  const parsed = blockSchema.safeParse({ ...Object.fromEntries(form), flats: form.getAll("flats") });
   if (!parsed.success) return invalid(parsed.error);
   const { apartment: slug, from, to, reason, note } = parsed.data;
 
   const result = await db.transaction(async (tx) => {
     const apt = await lockApartment(tx, slug);
     if (!apt) return failed("That apartment no longer exists or has been archived.");
-    const clash = await findClash(tx, apt.id, from, to);
-    if (clash) return failed(`Those dates overlap ${clash}. Pick other nights.`);
-    await tx.insert(schema.blocks).values({
-      apartmentId: apt.id,
-      from,
-      to,
-      reason,
-      note: note || null,
-      createdBy: user.id,
-    });
-    return null;
+    const n = await nightsIn(tx, apt.id, from, to);
+    if (!n.flats.length) return failed(`${apt.name} has no flats yet. Add one on its page first.`);
+    const several = n.flats.length > 1;
+    const chosen = several ? n.flats.filter((f) => parsed.data.flats.includes(f.id)) : n.flats;
+    if (!chosen.length) return failed("Pick the flats to block.", { flats: "Pick at least one flat." });
+    if (chosen.length < new Set(parsed.data.flats).size) {
+      return failed("A flat you picked no longer exists. Refresh and pick again.");
+    }
+    for (const f of chosen) {
+      const clash = flatClash(n, f.id);
+      if (clash) {
+        return failed(
+          `Those dates overlap ${clash}. Pick ${several ? "another flat or " : ""}other nights.`,
+          {
+            flats: several ? `${f.name} isn't free.` : "",
+          },
+        );
+      }
+    }
+    // Bookings not yet given a flat still need one each.
+    const short = shortOf(n, chosen.length);
+    if (short) {
+      return failed(
+        `Those dates overlap ${short}. Give those bookings a flat, block fewer flats, or pick other nights.`,
+      );
+    }
+    await tx.insert(schema.blocks).values(
+      chosen.map((f) => ({
+        apartmentId: apt.id,
+        unitId: f.id,
+        from,
+        to,
+        reason,
+        note: note || null,
+        createdBy: user.id,
+      })),
+    );
+    if (!several) {
+      return saved(
+        `${stayLabel(from, to)} is blocked for ${reason.toLowerCase()}. The website shows it as booked.`,
+      );
+    }
+    const site =
+      chosen.length === n.flats.length
+        ? "The website shows those nights as booked."
+        : "The website shows a night as booked only once every flat is taken.";
+    return saved(
+      `${listOf(chosen.map((f) => f.name))} ${chosen.length === 1 ? "is" : "are"} blocked for ${reason.toLowerCase()}, ${stayLabel(from, to)}. ${site}`,
+    );
   });
-  if (result) return result;
-  updateTag(APARTMENTS_TAG);
-  return saved(
-    `${stayLabel(from, to)} is blocked for ${reason.toLowerCase()}. The website shows it as booked.`,
-  );
+  if (result.status === "saved") updateTag(APARTMENTS_TAG);
+  return result;
 }
 
 /* ---------- Bookings ---------- */
+
+/** Puts a booking in a flat, or moves it to another one, if that flat is free for its nights. */
+export async function assignFlat(_: FormState, form: FormData): Promise<FormState> {
+  await requirePermission("bookings");
+  const ref = String(form.get("ref") ?? "");
+  const flatId = String(form.get("flat") ?? "");
+  if (!isUuid(flatId)) return failed("Pick a flat.", { flat: "Pick a flat." });
+
+  const result = await db.transaction(async (tx) => {
+    const [booking] = await tx
+      .select()
+      .from(schema.bookings)
+      .where(eq(schema.bookings.ref, ref))
+      .for("update");
+    if (!booking) return failed("That booking no longer exists.");
+    if (booking.status === "cancelled") return failed("This booking was cancelled, so it has no flat.");
+    const n = await nightsIn(tx, booking.apartmentId, booking.checkIn, booking.checkOut, booking.ref);
+    const flat = n.flats.find((f) => f.id === flatId);
+    if (!flat) return failed("That flat no longer exists. Refresh and pick again.");
+    if (booking.unitId === flat.id) return saved(`The guest is already in ${flat.name}.`);
+    const clash = flatClash(n, flat.id);
+    if (clash) {
+      return failed(`${flat.name} isn't free: those dates overlap ${clash}.`, {
+        flat: `${flat.name} isn't free for these nights.`,
+      });
+    }
+    await tx.update(schema.bookings).set({ unitId: flat.id }).where(eq(schema.bookings.ref, ref));
+    return saved(booking.unitId ? `Moved to ${flat.name}.` : `The guest is in ${flat.name}.`);
+  });
+  refresh();
+  return result;
+}
 
 /** A booking taken on WhatsApp or by phone. Unpaid, it holds the dates for HOLD_HOURS. */
 export async function createBooking(_: FormState, form: FormData): Promise<FormState> {
@@ -345,12 +586,39 @@ export async function createBooking(_: FormState, form: FormData): Promise<FormS
         }),
       };
     }
-    const clash = await findClash(tx, apt.id, v.checkIn, v.checkOut);
-    if (clash) {
+    const stay = await nightsIn(tx, apt.id, v.checkIn, v.checkOut);
+    const short = shortOf(stay);
+    if (short) {
       return {
         ok: false as const,
-        state: failed(`Those dates overlap ${clash}. Pick other nights.`, { checkIn: "Not free." }),
+        state: failed(`Those dates overlap ${short}. Pick other nights.`, { checkIn: "Not free." }),
       };
+    }
+    // The flat asked for, or else the first one free for the whole stay.
+    let flat: Flat | undefined;
+    if (v.flat) {
+      flat = stay.flats.find((f) => f.id === v.flat);
+      if (!flat) return { ok: false as const, state: failed("That flat no longer exists. Pick another.") };
+      const clash = flatClash(stay, flat.id);
+      if (clash) {
+        return {
+          ok: false as const,
+          state: failed(`${flat.name} isn't free: those dates overlap ${clash}.`, {
+            flat: `${flat.name} isn't free for these nights.`,
+          }),
+        };
+      }
+    } else {
+      flat = freeFlats(stay)[0];
+      if (!flat && stay.flats.length) {
+        return {
+          ok: false as const,
+          state: failed(
+            "There's room on each night, but no one flat is free for the whole stay. Move a booking to another flat first, or pick other nights.",
+            { flat: "No flat is free for every night." },
+          ),
+        };
+      }
     }
 
     const total =
@@ -362,6 +630,7 @@ export async function createBooking(_: FormState, form: FormData): Promise<FormS
     await tx.insert(schema.bookings).values({
       ref,
       apartmentId: apt.id,
+      unitId: flat?.id ?? null,
       checkIn: v.checkIn,
       checkOut: v.checkOut,
       guests: v.guests,
@@ -419,7 +688,7 @@ export async function recordPayment(_: FormState, form: FormData): Promise<FormS
     }
     // The hold ran out before the money came: only take it if the nights are still free.
     if (b.expired) {
-      const clash = await findClash(tx, booking.apartmentId, booking.checkIn, booking.checkOut, booking.ref);
+      const clash = await findClash(tx, booking);
       if (clash) {
         return failed(
           `The hold ran out and these nights now belong to ${clash}. Cancel this booking and refund the guest, or move them.`,
@@ -567,8 +836,7 @@ export async function quickAction(_: FormState, form: FormData): Promise<FormSta
           return failed("Only an unpaid booking's hold can be extended.");
         }
         if (b.expired) {
-          const { apartmentId, checkIn, checkOut, ref } = b.booking;
-          const clash = await findClash(tx, apartmentId, checkIn, checkOut, ref);
+          const clash = await findClash(tx, b.booking);
           if (clash) return failed(`These nights now belong to ${clash}, so the hold can't come back.`);
         }
         await tx

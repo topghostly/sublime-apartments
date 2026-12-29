@@ -47,8 +47,8 @@ export function quote(a: Apartment, checkIn: string, checkOut: string): Quote | 
   };
 }
 
-/** WhatsApp link with a pre-written booking request. */
-export function whatsappUrl(phone: string, a: Apartment, b: BookingInput): string {
+/** A pre-written booking request, for the first WhatsApp message. */
+export function bookingMessage(a: Apartment, b: BookingInput): string {
   const lines = [`Hello, I'd like to book the ${a.name} in ${a.area}.`];
   if (b.checkIn && b.checkOut) {
     lines.push(
@@ -59,7 +59,7 @@ export function whatsappUrl(phone: string, a: Apartment, b: BookingInput): strin
     if (q) lines.push(`${plural(q.nights, "night")}, ${naira(q.total)} total`);
   }
   lines.push(plural(b.guests, "guest"));
-  return `https://wa.me/${phone}?text=${encodeURIComponent(lines.join("\n"))}`;
+  return lines.join("\n");
 }
 
 /** How one apartment fits a search: free with its price, or why not. Null without dates. */

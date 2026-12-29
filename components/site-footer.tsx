@@ -1,9 +1,9 @@
 import Link from "next/link";
-import { AtSign, MessageCircle, Phone, Mail, MapPin } from "lucide-react";
+import { AtSign, Phone, Mail, MapPin } from "lucide-react";
 import { Container } from "@/components/ui/container";
 import { LogoMark } from "@/components/logo";
-import { Button } from "@/components/ui/button";
-import { site } from "@/content/site";
+import { site, telHref } from "@/content/site";
+import { WhatsAppButton } from "@/components/whatsapp-button";
 
 const columns = [
   {
@@ -24,6 +24,11 @@ const columns = [
   },
 ];
 
+const socials = [
+  { href: site.instagram, label: "Instagram" },
+  { href: site.x, label: "X" },
+];
+
 export function SiteFooter() {
   return (
     <footer className="bg-ink text-paper">
@@ -31,11 +36,9 @@ export function SiteFooter() {
         <div className="grid gap-14 lg:grid-cols-12 lg:gap-8">
           <div className="lg:col-span-5">
             <LogoMark className="h-14 w-auto" />
-            <p className="mt-10 max-w-[18ch] text-h2">Your stay in Lekki starts here.</p>
+            <p className="mt-10 max-w-[18ch] text-h2">Your stay in Akure starts here.</p>
             <div className="mt-8">
-              <Button href={`https://wa.me/${site.whatsapp}`} variant="light" icon={MessageCircle}>
-                Chat on WhatsApp
-              </Button>
+              <WhatsAppButton variant="light">Chat on WhatsApp</WhatsAppButton>
             </div>
           </div>
 
@@ -57,42 +60,51 @@ export function SiteFooter() {
           <div className="lg:col-span-3">
             <h2 className="text-[0.9375rem] text-paper/50">Reach us</h2>
             <ul className="mt-5 space-y-3 text-[0.9375rem]">
-              <li className="flex items-start gap-3">
-                <MapPin
-                  aria-hidden="true"
-                  strokeWidth={1.5}
-                  className="mt-0.5 size-4 shrink-0 text-paper/50"
-                />
-                {site.area}
-              </li>
               <li>
                 <a
-                  href={`tel:${site.phone.replace(/\s/g, "")}`}
-                  className="flex items-center gap-3 hover:opacity-60"
-                >
-                  <Phone aria-hidden="true" strokeWidth={1.5} className="size-4 text-paper/50" />
-                  {site.phone}
-                </a>
-              </li>
-              <li>
-                <a href={`mailto:${site.email}`} className="flex items-center gap-3 hover:opacity-60">
-                  <Mail aria-hidden="true" strokeWidth={1.5} className="size-4 text-paper/50" />
-                  {site.email}
-                </a>
-              </li>
-              <li>
-                <a
-                  href={site.instagram}
+                  href={site.maps}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="flex items-center gap-3 hover:opacity-60"
+                  className="flex items-start gap-3 hover:opacity-60"
                 >
-                  <AtSign aria-hidden="true" strokeWidth={1.5} className="size-4 text-paper/50" />
-                  Instagram
+                  <MapPin
+                    aria-hidden="true"
+                    strokeWidth={1.5}
+                    className="mt-0.5 size-4 shrink-0 text-paper/50"
+                  />
+                  {site.address}
                 </a>
               </li>
+              {site.phones.map((phone) => (
+                <li key={phone}>
+                  <a href={telHref(phone)} className="flex items-center gap-3 tabular-nums hover:opacity-60">
+                    <Phone aria-hidden="true" strokeWidth={1.5} className="size-4 text-paper/50" />
+                    {phone}
+                  </a>
+                </li>
+              ))}
+              {site.email && (
+                <li>
+                  <a href={`mailto:${site.email}`} className="flex items-center gap-3 hover:opacity-60">
+                    <Mail aria-hidden="true" strokeWidth={1.5} className="size-4 text-paper/50" />
+                    {site.email}
+                  </a>
+                </li>
+              )}
+              {socials.map((s) => (
+                <li key={s.label}>
+                  <a
+                    href={s.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex items-center gap-3 hover:opacity-60"
+                  >
+                    <AtSign aria-hidden="true" strokeWidth={1.5} className="size-4 text-paper/50" />
+                    {s.label}
+                  </a>
+                </li>
+              ))}
             </ul>
-            <p className="mt-6 text-[0.875rem] text-paper/50">{site.hours}</p>
           </div>
         </div>
 

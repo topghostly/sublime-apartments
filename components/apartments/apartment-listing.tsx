@@ -4,6 +4,7 @@ import { FadeImage as Image } from "@/components/ui/fade-image";
 import type { Apartment } from "@/content/types";
 import { naira, plural } from "@/lib/format";
 import { stayFit, type BookingInput, type StayFit } from "@/lib/booking";
+import { WhatsAppButton } from "@/components/whatsapp-button";
 import { ApartmentFacts } from "./apartment-facts";
 
 // Apartments stacked one per row, each with several photos, as one big link to its page.
@@ -122,7 +123,8 @@ function Listing({
               </span>
               <span className="text-[0.9375rem] text-muted">
                 {" "}
-                for {plural(fit.quote.nights, "night")}, cleaning included
+                for {plural(fit.quote.nights, "night")}
+                {fit.quote.cleaningFee > 0 && ", cleaning included"}
               </span>
             </p>
           ) : (
@@ -194,10 +196,18 @@ export function ApartmentListings({
           </li>
         ))}
       </ul>
-      <p className="mt-16 max-w-[52ch] border-t border-line pt-6 text-[0.9375rem] text-muted md:mt-20">
-        More apartments in Lekki and Ikoyi are on the way. We add them slowly, only where we can host
-        properly. Ask us on WhatsApp to hear first.
-      </p>
+      <div className="mt-16 max-w-[52ch] border-t border-line pt-6 text-[0.9375rem] text-muted md:mt-20">
+        Not sure which suits you?{" "}
+        <WhatsAppButton
+          look="link"
+          icon={false}
+          side="top"
+          className="inline text-ink underline decoration-1 underline-offset-4 hover:no-underline"
+        >
+          Message us on WhatsApp
+        </WhatsAppButton>{" "}
+        with who is coming and for how long, and we will help you choose.
+      </div>
     </div>
   );
 }

@@ -3,7 +3,8 @@ import { cacheLife, cacheTag } from "next/cache";
 import { and, asc, eq, gte, inArray, isNotNull, isNull, ne, or, sql } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
 import { photoUrl } from "@/lib/storage-url";
-import type { Apartment, DateRange } from "@/content/types";
+import type { Apartment } from "@/content/types";
+import { fullRanges, type Taken } from "@/lib/availability";
 
 // Apartments as the website shows them. Cached and tagged: the admin calls
 // updateTag(APARTMENTS_TAG) after any change to an apartment, booking or block, so the site
@@ -13,8 +14,8 @@ export const APARTMENTS_TAG = "apartments";
 
 type Row = typeof schema.apartments.$inferSelect;
 
-/** Nights that can't be booked: live bookings, unexpired holds and blocks, from a week ago on. */
-async function bookedRanges(ids: string[]): Promise<Map<string, DateRange[]>> {
+/** What holds flats: live bookings, unexpired holds and blocks, from a week ago on. Each takes one. */
+async function takenRanges(ids: string[]): Promise<Map<string, Taken[]>> {
   const since = new Date(Date.now() - 7 * 86_400_000).toISOString().slice(0, 10);
   const [booked, blocked] = await Promise.all([
     db
@@ -34,15 +35,16 @@ async function bookedRanges(ids: string[]): Promise<Map<string, DateRange[]>> {
         ),
       ),
     db
-      .select({ id: schema.blocks.apartmentId, from: schema.blocks.from, to: schema.blocks.to })
+      .select({
+        id: schema.blocks.apartmentId,
+        from: schema.blocks.from,
+        to: schema.blocks.to,
+      })
       .from(schema.blocks)
       .where(and(inArray(schema.blocks.apartmentId, ids), gte(schema.blocks.to, since))),
   ]);
-  const map = new Map<string, DateRange[]>();
-  for (const r of [...booked, ...blocked]) {
-    map.set(r.id, [...(map.get(r.id) ?? []), { from: r.from, to: r.to }]);
-  }
-  for (const list of map.values()) list.sort((a, b) => a.from.localeCompare(b.from));
+  const map = new Map<string, Taken[]>();
+  for (const { id, ...range } of [...booked, ...blocked]) map.set(id, [...(map.get(id) ?? []), range]);
   return map;
 }
 
@@ -50,45 +52,64 @@ async function bookedRanges(ids: string[]): Promise<Map<string, DateRange[]>> {
 async function toApartments(rows: Row[], audience: "public" | "admin"): Promise<Apartment[]> {
   if (!rows.length) return [];
   const ids = rows.map((r) => r.id);
-  const [photos, booked] = await Promise.all([
+  const [photos, flats, taken] = await Promise.all([
     db
       .select()
       .from(schema.apartmentPhotos)
       .where(inArray(schema.apartmentPhotos.apartmentId, ids))
       .orderBy(asc(schema.apartmentPhotos.position)),
-    bookedRanges(ids),
+    db
+      .select({
+        apartmentId: schema.apartmentUnits.apartmentId,
+        id: schema.apartmentUnits.id,
+        name: schema.apartmentUnits.name,
+      })
+      .from(schema.apartmentUnits)
+      .where(inArray(schema.apartmentUnits.apartmentId, ids))
+      .orderBy(asc(schema.apartmentUnits.position), asc(schema.apartmentUnits.name)),
+    takenRanges(ids),
   ]);
-  return rows.map((r) => ({
-    id: r.id,
-    slug: r.slug,
-    name: r.name,
-    area: r.area,
-    city: r.city,
-    tagline: r.tagline,
-    summary: r.summary,
-    description: r.description,
-    pricePerNight: r.pricePerNight,
-    cleaningFee: r.cleaningFee,
-    cautionFee: r.cautionFee,
-    minNights: r.minNights,
-    maxGuests: r.maxGuests,
-    bedrooms: r.bedrooms,
-    beds: r.beds,
-    bathrooms: r.bathrooms,
-    sizeSqm: r.sizeSqm ?? undefined,
-    images: photos
-      .filter((p) => p.apartmentId === r.id)
-      .map((p) => ({ src: photoUrl(p.key), alt: p.alt, key: p.key })),
-    amenities: r.amenities,
-    houseRules: r.houseRules,
-    checkIn: r.checkIn,
-    checkOut: r.checkOut,
-    // The Airbnb link exposes the calendar: never send it to the website.
-    icalUrl: audience === "admin" ? (r.icalUrl ?? undefined) : undefined,
-    listed: r.listed,
-    archived: !!r.archivedAt,
-    booked: booked.get(r.id) ?? [],
-  }));
+  const flatsOf = (id: string) =>
+    flats.filter((f) => f.apartmentId === id).map(({ id, name }) => ({ id, name }));
+  return rows.map((r) => {
+    const own = flatsOf(r.id);
+    // Never zero: an apartment with no flats left would otherwise look free every night.
+    const units = Math.max(1, own.length);
+    return {
+      id: r.id,
+      slug: r.slug,
+      name: r.name,
+      area: r.area,
+      city: r.city,
+      tagline: r.tagline,
+      summary: r.summary,
+      description: r.description,
+      pricePerNight: r.pricePerNight,
+      cleaningFee: r.cleaningFee,
+      cautionFee: r.cautionFee,
+      minNights: r.minNights,
+      maxGuests: r.maxGuests,
+      bedrooms: r.bedrooms,
+      beds: r.beds,
+      bathrooms: r.bathrooms,
+      units,
+      flats: audience === "admin" ? own : undefined,
+      sizeSqm: r.sizeSqm ?? undefined,
+      images: photos
+        .filter((p) => p.apartmentId === r.id)
+        .map((p) => ({ src: photoUrl(p.key), alt: p.alt, key: p.key })),
+      amenities: r.amenities,
+      houseRules: r.houseRules,
+      checkIn: r.checkIn,
+      checkOut: r.checkOut,
+      // The Airbnb link exposes the calendar: never send it to the website.
+      icalUrl: audience === "admin" ? (r.icalUrl ?? undefined) : undefined,
+      listed: r.listed,
+      archived: !!r.archivedAt,
+      // Only nights where every unit is taken: the website never learns how many are left.
+      booked: fullRanges(taken.get(r.id) ?? [], units),
+    };
+  });
 }
 
 /** Apartments shown on the website, in their set order. */

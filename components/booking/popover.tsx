@@ -11,6 +11,8 @@ type PopoverProps = {
   footer?: ReactNode;
   /** Desktop alignment under the trigger row. */
   align?: "start" | "end";
+  /** Desktop: open below the trigger, or above it when there's no room underneath. */
+  side?: "bottom" | "top";
   className?: string;
 };
 
@@ -25,6 +27,7 @@ export function Popover({
   children,
   footer,
   align = "start",
+  side = "bottom",
   className = "",
 }: PopoverProps) {
   const ref = useRef<HTMLDivElement>(null);
@@ -61,7 +64,10 @@ export function Popover({
         aria-label={title}
         className={[
           "fixed inset-x-0 bottom-0 z-50 max-h-[88svh] overflow-y-auto bg-paper text-ink",
-          "md:absolute md:inset-x-auto md:top-[calc(100%+8px)] md:bottom-auto md:max-h-none md:overflow-visible md:shadow-[0_24px_60px_-20px_rgb(0_0_0/0.28),0_0_0_1px_var(--color-line)]",
+          "md:absolute md:inset-x-auto md:max-h-none md:overflow-visible md:shadow-[0_24px_60px_-20px_rgb(0_0_0/0.28),0_0_0_1px_var(--color-line)]",
+          side === "top"
+            ? "md:top-auto md:bottom-[calc(100%+8px)]"
+            : "md:top-[calc(100%+8px)] md:bottom-auto",
           align === "end" ? "md:right-0" : "md:left-0",
           className,
         ].join(" ")}

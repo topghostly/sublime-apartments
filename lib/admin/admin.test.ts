@@ -6,6 +6,7 @@ import {
   arrivals,
   departures,
   displayStatus,
+  flatsTaken,
   inHouse,
   occupancy,
   owed,
@@ -17,7 +18,6 @@ import {
 import {
   apartmentSchema,
   blockSchema,
-  clashingBooking,
   freeSlug,
   inviteSchema,
   paymentSchema,
@@ -27,7 +27,7 @@ import {
 
 const b = (over: Partial<AdminBooking>): AdminBooking => ({
   ref: "SA-1",
-  apartment: "2-bedroom-lekki-phase-1",
+  apartment: "2-bedroom-oba-ile",
   checkIn: "2026-12-20",
   checkOut: "2026-12-23",
   guests: 2,
@@ -103,11 +103,6 @@ describe("booking views", () => {
     const expired = b({ ref: "expired", status: "awaiting-payment", paid: 0, holdExpired: true });
     expect(inHouse([...list, expired], "2026-12-18").map((x) => x.ref)).toEqual(["now"]);
     expect(owed(expired)).toBe(0);
-    expect(
-      clashingBooking({ apartment: "2-bedroom-lekki-phase-1", from: "2026-12-17", to: "2026-12-19" }, [
-        expired,
-      ]),
-    ).toBe(undefined);
   });
 });
 
@@ -119,11 +114,59 @@ describe("occupancy", () => {
       b({ checkIn: "2026-12-05", checkOut: "2026-12-07", status: "cancelled" }),
       b({ checkIn: "2026-12-10", checkOut: "2026-12-12", apartment: "another" }),
     ];
-    expect(occupancy(list, "2-bedroom-lekki-phase-1", "2026-12")).toEqual({
+    expect(occupancy(list, [{ slug: "2-bedroom-oba-ile", units: 1 }], "2026-12")).toEqual({
       nights: 5,
-      nightsInMonth: 31,
+      capacity: 31,
       percent: 16,
     });
+  });
+
+  it("measures against every flat's nights", () => {
+    const list = [
+      b({ checkIn: "2026-12-01", checkOut: "2026-12-11" }), // 10 nights
+      b({ checkIn: "2026-12-05", checkOut: "2026-12-10" }), // 5 more, in a second flat
+    ];
+    expect(occupancy(list, [{ slug: "2-bedroom-oba-ile", units: 6 }], "2026-12")).toEqual({
+      nights: 15,
+      capacity: 186,
+      percent: 8,
+    });
+  });
+});
+
+describe("flatsTaken", () => {
+  const apartment = {
+    slug: "2-bedroom-oba-ile",
+    flats: [
+      { id: "f1", name: "Flat 1" },
+      { id: "f2", name: "Flat 2" },
+    ],
+  };
+  const blocks = [
+    {
+      id: "blk",
+      apartment: "2-bedroom-oba-ile",
+      from: "2027-01-08",
+      to: "2027-01-10",
+      reason: "Maintenance" as const,
+      unitId: "f2",
+      unitName: "Flat 2",
+    },
+  ];
+
+  it("gives each flat its own live stays and blocks, and lists stays with no flat", () => {
+    const list = [
+      b({ ref: "in-1", unitId: "f1", checkIn: "2027-01-02", checkOut: "2027-01-05" }),
+      b({ ref: "gone", unitId: "f1", status: "cancelled" }),
+      b({ ref: "airbnb", source: "airbnb", checkIn: "2027-01-06", checkOut: "2027-01-09" }),
+      b({ ref: "other", apartment: "mini-flat-oba-ile", unitId: "f1" }),
+    ];
+    const { flats, unplaced } = flatsTaken(apartment, list, blocks);
+    expect(flats).toEqual([
+      { id: "f1", name: "Flat 1", taken: [{ from: "2027-01-02", to: "2027-01-05" }] },
+      { id: "f2", name: "Flat 2", taken: [{ from: "2027-01-08", to: "2027-01-10" }] },
+    ]);
+    expect(unplaced.map((x) => x.ref)).toEqual(["airbnb"]);
   });
 });
 
@@ -154,10 +197,10 @@ describe("money owed", () => {
 
 const validApartment = {
   name: "2-Bedroom Apartment",
-  slug: "2-bedroom-lekki-phase-1",
+  slug: "2-bedroom-oba-ile",
   area: "Lekki Phase 1",
   tagline: "Two bedrooms on a quiet street",
-  summary: "A calm two-bedroom apartment a few minutes from Admiralty Way.",
+  summary: "A calm two-bedroom apartment a few minutes from Oba Ile first gate.",
   description: "Two bedrooms, two bathrooms and a long living room with morning light.",
   pricePerNight: "150000",
   cleaningFee: "20000",
@@ -167,6 +210,7 @@ const validApartment = {
   bedrooms: "2",
   beds: "2",
   bathrooms: "2",
+  flats: [{ name: "Flat 1" }, { id: "0b9f6a3e-6c1d-4f0e-9a52-3c2f1d7e8a10", name: "Flat 2" }],
   sizeSqm: "120",
   amenities: ["wifi", "power"],
   houseRules: ["No parties or events."],
@@ -197,10 +241,17 @@ describe("apartmentSchema", () => {
     expect(fails({ slug: "The Residence" })).toEqual(["slug"]);
     expect(fails({ pricePerNight: "0" })).toEqual(["pricePerNight"]);
     expect(fails({ minNights: "0" })).toEqual(["minNights"]);
+    expect(fails({ flats: [] })).toEqual(["flats"]);
+    expect(fails({ flats: [{ name: "" }] })).toEqual(["flats.0.name"]);
     expect(fails({ amenities: [] })).toEqual(["amenities"]);
     expect(fails({ photos: [] })).toEqual(["photos"]);
     expect(fails({ photos: [{ key: "apartments/abc/a.webp", alt: "" }] })).toEqual(["photos.0.alt"]);
     expect(fails({ photos: [{ key: "../secret", alt: "A good photo" }] })).toEqual(["photos.0.key"]);
+  });
+
+  it("gives each flat its own name, whatever the case", () => {
+    expect(fails({ flats: [{ name: "Flat 1" }, { name: "flat 1" }] })).toEqual(["flats"]);
+    expect(fails({ flats: [{ id: "not-an-id", name: "Flat 1" }] })).toEqual(["flats.0.id"]);
   });
 
   it("only accepts an https calendar link to an .ics file, or none", () => {
@@ -226,7 +277,7 @@ describe("slugify", () => {
 
   it("adds the area, unless the name already says it", () => {
     expect(slugFor("2-Bedroom Apartment", "Lekki Phase 1")).toBe("2-bedroom-apartment-lekki-phase-1");
-    expect(slugFor("2-Bedroom, Lekki Phase 1", "Lekki Phase 1")).toBe("2-bedroom-lekki-phase-1");
+    expect(slugFor("2-Bedroom, Oba Ile", "Oba Ile")).toBe("2-bedroom-oba-ile");
     expect(slugFor("Ikoyi Studio", "Ikoyi")).toBe("ikoyi-studio");
     expect(slugFor("Studio", "")).toBe("studio");
     expect(slugFor("", "Ikoyi")).toBe("ikoyi");
@@ -240,10 +291,10 @@ describe("slugify", () => {
   });
 });
 
-describe("blockSchema and clashingBooking", () => {
+describe("blockSchema", () => {
   it("needs at least one night", () => {
     const r = blockSchema.safeParse({
-      apartment: "2-bedroom-lekki-phase-1",
+      apartment: "2-bedroom-oba-ile",
       from: "2027-01-10",
       to: "2027-01-10",
       reason: "Maintenance",
@@ -251,18 +302,12 @@ describe("blockSchema and clashingBooking", () => {
     expect(r.success).toBe(false);
   });
 
-  it("finds a live booking that overlaps the block, treating check-out as free", () => {
-    const list = [b({ ref: "SA-9", checkIn: "2027-01-15", checkOut: "2027-01-18" })];
-    expect(
-      clashingBooking({ apartment: "2-bedroom-lekki-phase-1", from: "2027-01-17", to: "2027-01-19" }, list)
-        ?.ref,
-    ).toBe("SA-9");
-    expect(
-      clashingBooking({ apartment: "2-bedroom-lekki-phase-1", from: "2027-01-18", to: "2027-01-20" }, list),
-    ).toBeUndefined();
-    expect(
-      clashingBooking({ apartment: "another", from: "2027-01-15", to: "2027-01-16" }, list),
-    ).toBeUndefined();
+  it("names the flats it blocks, or none for a one-flat apartment", () => {
+    const base = { apartment: "x", from: "2027-01-10", to: "2027-01-12", reason: "Maintenance" };
+    const id = "0b9f6a3e-6c1d-4f0e-9a52-3c2f1d7e8a10";
+    expect(blockSchema.parse(base).flats).toEqual([]);
+    expect(blockSchema.parse({ ...base, flats: [id] }).flats).toEqual([id]);
+    expect(blockSchema.safeParse({ ...base, flats: ["Flat 1"] }).success).toBe(false);
   });
 });
 

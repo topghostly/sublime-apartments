@@ -1,6 +1,6 @@
 import { z } from "zod";
 import type { AmenityIcon } from "@/content/types";
-import { BLOCK_REASONS, type AdminBooking } from "./types";
+import { BLOCK_REASONS } from "./types";
 import { ALL_PERMISSIONS, type Permission } from "@/lib/auth/permissions";
 import { parseNaira } from "@/lib/money";
 
@@ -8,8 +8,8 @@ import { parseNaira } from "@/lib/money";
 // Amounts are typed in naira and come out of these schemas in kobo.
 
 export const AMENITY_OPTIONS: { icon: AmenityIcon; label: string }[] = [
-  { icon: "power", label: "24-hour power" },
-  { icon: "wifi", label: "Fibre Wi‑Fi" },
+  { icon: "power", label: "24-hour electricity" },
+  { icon: "wifi", label: "24-hour internet" },
   { icon: "snowflake", label: "Air conditioning" },
   { icon: "shield", label: "Security" },
   { icon: "car", label: "Parking" },
@@ -20,6 +20,8 @@ export const AMENITY_OPTIONS: { icon: AmenityIcon; label: string }[] = [
   { icon: "droplets", label: "Treated water, hot showers" },
   { icon: "sparkles", label: "Regular cleaning" },
   { icon: "concierge", label: "Host on WhatsApp" },
+  { icon: "lock", label: "Smart lock doors" },
+  { icon: "leaf", label: "Quiet, serene area" },
 ];
 
 const amenityIcons = AMENITY_OPTIONS.map((a) => a.icon) as [AmenityIcon, ...AmenityIcon[]];
@@ -35,7 +37,7 @@ export function slugify(name: string): string {
 
 /**
  * The web address made from an apartment's name and area, so two 2-bedrooms in different
- * areas never share one: "2-Bedroom Apartment", "Lekki Phase 1" → 2-bedroom-apartment-lekki-phase-1.
+ * areas never share one: "2-Bedroom Apartment", "Oba Ile" → 2-bedroom-apartment-oba-ile.
  * The area is left out when the name already says it.
  */
 export function slugFor(name: string, area: string): string {
@@ -107,22 +109,31 @@ export const apartmentSchema = z.object({
   slug: z
     .string()
     .trim()
-    .regex(
-      /^[a-z0-9]+(-[a-z0-9]+)*$/,
-      "Use lowercase letters, numbers and dashes, like 2-bedroom-lekki-phase-1.",
-    ),
+    .regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, "Use lowercase letters, numbers and dashes, like 2-bedroom-oba-ile."),
   area: text(1, 60, "the area"),
   tagline: text(1, 80, "a tagline"),
   summary: text(20, 200, "the summary"),
   description: text(40, 4000, "the description"),
   pricePerNight: money(1_000, 10_000_000, "Enter the nightly price in naira, for example 150000."),
   cleaningFee: money(0, 1_000_000, "Enter the cleaning fee in naira, or 0."),
-  cautionFee: money(0, 5_000_000, "Enter the caution deposit in naira, or 0."),
+  cautionFee: money(0, 5_000_000, "Enter the security deposit in naira, or 0."),
   minNights: whole(1, 30, "Minimum stay is between 1 and 30 nights."),
   maxGuests: whole(1, 20, "Guests must be between 1 and 20."),
   bedrooms: whole(0, 10, "Bedrooms must be between 0 (studio) and 10."),
   beds: whole(1, 20, "Beds must be between 1 and 20."),
   bathrooms: whole(1, 10, "Bathrooms must be between 1 and 10."),
+  flats: z
+    .array(
+      z.object({
+        id: z.uuid().optional(),
+        name: text(1, 30, "a name for each flat, like Flat 1"),
+      }),
+    )
+    .min(1, "Add at least one flat.")
+    .max(50, "Keep it to 50 flats or fewer.")
+    .refine((flats) => new Set(flats.map((f) => f.name.toLowerCase())).size === flats.length, {
+      message: "Give each flat its own name.",
+    }),
   sizeSqm: z
     .union([z.literal(""), whole(10, 2_000, "Size is in square metres, between 10 and 2000.")])
     .optional(),
@@ -151,24 +162,11 @@ export const blockSchema = z
     from: z.iso.date("Pick the first night."),
     to: z.iso.date("Pick the day the block ends."),
     reason: z.enum(BLOCK_REASONS),
+    /** The flats to take off sale. Empty for a one-flat apartment, whose form doesn't ask. */
+    flats: z.array(z.uuid("Pick the flats again.")).max(50).default([]),
     note: z.string().trim().max(200).optional(),
   })
   .refine((v) => v.from < v.to, { message: "Block at least one night.", path: ["to"] });
-
-/** A live booking that overlaps the range. Check-out day is free, as on the calendar. */
-export function clashingBooking(
-  range: { apartment: string; from: string; to: string },
-  bookings: AdminBooking[],
-): AdminBooking | undefined {
-  return bookings.find(
-    (b) =>
-      b.status !== "cancelled" &&
-      !b.holdExpired &&
-      b.apartment === range.apartment &&
-      b.checkIn < range.to &&
-      range.from < b.checkOut,
-  );
-}
 
 /** Booking sources the admin can enter. Website bookings come from the site; Airbnb from its calendar. */
 export const ADMIN_BOOKING_SOURCES = ["whatsapp", "phone"] as const;
@@ -193,6 +191,8 @@ export const newBookingSchema = z
       ])
       .optional(),
     source: z.enum(ADMIN_BOOKING_SOURCES),
+    /** Empty means the first flat free for every night. */
+    flat: z.union([z.literal(""), z.uuid("Pick the flat again.")]).optional(),
     /** Empty means the usual price: nights × nightly rate, plus cleaning. */
     total: z
       .union([z.literal(""), money(0, 100_000_000, "Enter the agreed total in naira, like 470000.")])

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Unlock } from "lucide-react";
 import { AdminCalendar } from "@/components/admin/admin-calendar";
 import { Empty, PageHead, Panel } from "@/components/admin/ui";
@@ -6,7 +7,7 @@ import { QuickAction } from "@/components/admin/quick-action";
 import { listBlocks, listBookings } from "@/lib/data/admin";
 import { getAllApartments } from "@/lib/data/apartments";
 import { requirePermission } from "@/lib/auth/session";
-import { stayLabel } from "@/lib/admin/bookings";
+import { flatsTaken, stayLabel } from "@/lib/admin/bookings";
 import { lagosToday } from "@/lib/admin/time";
 import { requestTime } from "@/lib/admin/now";
 
@@ -40,20 +41,43 @@ export default async function CalendarPage({ searchParams }: PageProps<"/admin/c
   );
   const range = (b: { checkIn: string; checkOut: string }) => ({ from: b.checkIn, to: b.checkOut });
   const blocks = await listBlocks(apartment.slug);
+  const { flats, unplaced } = flatsTaken(apartment, bookings, blocks);
+  const several = flats.length > 1;
 
   return (
     <>
       <PageHead
         title="Calendar"
-        description={`${apartment.name}. Pick free nights to block them; the website shows them as booked.`}
+        description={
+          several
+            ? `${apartment.name}, ${flats.length} flats. Pick nights to block some or all of them; the website shows a night as booked once every flat is taken.`
+            : `${apartment.name}. Pick free nights to block them; the website shows them as booked.`
+        }
       />
+      {apartments.length > 1 && (
+        <nav aria-label="Choose an apartment" className="mb-5 flex gap-1 overflow-x-auto">
+          {apartments.map((a) => (
+            <Link
+              key={a.slug}
+              href={`/admin/calendar?apartment=${a.slug}&month=${month}`}
+              aria-current={a.slug === apartment.slug ? "page" : undefined}
+              className="h-9 shrink-0 rounded-[2px] px-3.5 text-[0.875rem] leading-9 text-ink/70 hover:text-ink aria-[current=page]:bg-ink aria-[current=page]:text-paper"
+            >
+              {a.name}
+            </Link>
+          ))}
+        </nav>
+      )}
       <AdminCalendar
+        key={apartment.slug}
         apartment={apartment.slug}
         today={today}
         startMonth={month}
+        flats={flats}
         site={live.filter((b) => b.source !== "airbnb").map(range)}
         airbnb={live.filter((b) => b.source === "airbnb").map(range)}
         blocked={blocks.map((b) => ({ from: b.from, to: b.to }))}
+        unplaced={unplaced.map(range)}
       />
       <Panel title="Blocked dates" className="mt-6" flush>
         {blocks.length === 0 ? (
@@ -66,6 +90,7 @@ export default async function CalendarPage({ searchParams }: PageProps<"/admin/c
               <li key={b.id} className="flex flex-wrap items-start justify-between gap-4 px-5 py-4 md:px-6">
                 <div>
                   <p className="text-[0.9375rem]">
+                    {several && `${b.unitName}, `}
                     {stayLabel(b.from, b.to)}, {b.reason.toLowerCase()}
                   </p>
                   {b.note && <p className="mt-1 text-[0.875rem] text-muted">{b.note}</p>}

@@ -1,6 +1,6 @@
 # Sublime Apartments
 
-Website and admin for Sublime Apartments, serviced short-let apartments in Lekki Phase 1, Lagos.
+Website and admin for Sublime Apartments, serviced shortlet apartments in Oba Ile, Akure: a single room, two mini flats and six two-bedroom apartments.
 
 Guests browse the apartments, check live availability and send a booking request on WhatsApp with their dates and the price already filled in. The team runs bookings, payments, enquiries, the calendar, apartment listings and the blog from a private admin that signs in with passkeys.
 
@@ -9,9 +9,9 @@ Guests browse the apartments, check live availability and send a booking request
 **Website**
 
 - Home page with a video hero, date search, gallery and an intro animation on the first visit
-- Apartment pages with photos, amenities, house rules, a live availability calendar and a booking card that works out the price, including the cleaning fee and caution deposit
+- Apartment pages with photos, amenities, house rules, a live availability calendar and a booking card that works out the price, including the cleaning fee and security deposit when they are set
 - Dates live in the address, so a guest can share a link with their stay already chosen
-- Guides for guests (airport to Lekki, getting around Lagos and more), plus about, contact, privacy and terms pages
+- Guides for guests (arriving and leaving, house rules, electricity and internet), plus about, contact, privacy and terms pages
 - A blog with an RSS feed and share buttons. Published posts are on the site within seconds
 - Sitemap, robots and generated Open Graph images for link previews
 

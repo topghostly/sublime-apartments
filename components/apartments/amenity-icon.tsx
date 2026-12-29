@@ -4,6 +4,8 @@ import {
   CookingPot,
   Droplets,
   LampDesk,
+  Leaf,
+  LockKeyhole,
   ShieldCheck,
   Snowflake,
   Sparkles,
@@ -28,4 +30,6 @@ export const amenityIcons: Record<AmenityIcon, LucideIcon> = {
   droplets: Droplets,
   sparkles: Sparkles,
   concierge: ConciergeBell,
+  lock: LockKeyhole,
+  leaf: Leaf,
 };

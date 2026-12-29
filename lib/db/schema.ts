@@ -13,6 +13,7 @@ import {
   smallint,
   text,
   timestamp,
+  unique,
   uuid,
 } from "drizzle-orm/pg-core";
 import type { Amenity } from "@/content/types";
@@ -41,7 +42,7 @@ export const apartments = pgTable("apartments", {
   slug: text().notNull().unique(),
   name: text().notNull(),
   area: text().notNull(),
-  city: text().notNull().default("Lagos"),
+  city: text().notNull().default("Akure"),
   tagline: text().notNull(),
   summary: text().notNull(),
   /** Paragraphs, in order. */
@@ -72,6 +73,25 @@ export const apartments = pgTable("apartments", {
   createdAt: created(),
   updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
 });
+
+/**
+ * The flats of one apartment type: six 2-bedrooms are one listing with six rows here. Each
+ * booking and block sits in one flat. A night shows as booked on the website only once every
+ * flat is taken.
+ */
+export const apartmentUnits = pgTable(
+  "apartment_units",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    apartmentId: uuid()
+      .notNull()
+      .references(() => apartments.id, { onDelete: "cascade" }),
+    /** What the team calls it, such as Flat 3. */
+    name: text().notNull(),
+    position: smallint().notNull().default(0),
+  },
+  (t) => [unique("apartment_units_name").on(t.apartmentId, t.name)],
+);
 
 /** Photos live in the `apartment-photos` bucket; rows hold the object key. */
 export const apartmentPhotos = pgTable(
@@ -108,6 +128,11 @@ export const bookings = pgTable(
       .references(() => apartments.id, { onDelete: "restrict" }),
     checkIn: date({ mode: "string" }).notNull(),
     checkOut: date({ mode: "string" }).notNull(),
+    /**
+     * The flat the guest stays in. Empty until someone picks one, as for Airbnb stays, whose
+     * calendar doesn't say. Removing a flat leaves its past bookings without one.
+     */
+    unitId: uuid().references(() => apartmentUnits.id, { onDelete: "set null" }),
     guests: smallint(),
     source: bookingSource().notNull(),
     status: bookingStatus().notNull(),
@@ -125,7 +150,11 @@ export const bookings = pgTable(
     createdBy: uuid().references(() => users.id, { onDelete: "set null" }),
     createdAt: created(),
   },
-  (t) => [index().on(t.apartmentId, t.checkIn), check("bookings_dates", sql`${t.checkIn} < ${t.checkOut}`)],
+  (t) => [
+    index().on(t.apartmentId, t.checkIn),
+    index().on(t.unitId, t.checkIn),
+    check("bookings_dates", sql`${t.checkIn} < ${t.checkOut}`),
+  ],
 );
 
 export const paymentMethod = pgEnum("payment_method", ["transfer", "cash", "card", "paystack"]);
@@ -159,6 +188,10 @@ export const blocks = pgTable(
     from: date({ mode: "string" }).notNull(),
     to: date({ mode: "string" }).notNull(),
     reason: text().notNull(),
+    /** The flat taken off sale. Blocking several flats makes one block for each. */
+    unitId: uuid()
+      .notNull()
+      .references(() => apartmentUnits.id, { onDelete: "cascade" }),
     note: text(),
     createdBy: uuid().references(() => users.id, { onDelete: "set null" }),
     createdAt: created(),

@@ -8,10 +8,11 @@ import { Button } from "@/components/ui/button";
 import { Popover } from "@/components/booking/popover";
 import { StayCalendar } from "@/components/booking/stay-calendar";
 import { GuestsStepper } from "@/components/booking/booking-bar";
-import { quote, whatsappUrl } from "@/lib/booking";
+import { bookingMessage, quote } from "@/lib/booking";
 import { formatDate, naira, plural } from "@/lib/format";
 import { useMediaQuery } from "@/lib/use-media-query";
-import { site } from "@/content/site";
+import { site, telHref } from "@/content/site";
+import { WhatsAppButton } from "@/components/whatsapp-button";
 import { useStay } from "./use-stay";
 
 /**
@@ -28,7 +29,7 @@ export function BookingCard({ apartment: a }: { apartment: Apartment }) {
   const q = checkIn && checkOut && !clash ? quote(a, checkIn, checkOut) : null;
 
   const blocked = clash || tooShort;
-  const wa = whatsappUrl(site.whatsapp, a, { checkIn, checkOut: checkOut, guests });
+  const message = bookingMessage(a, { checkIn, checkOut, guests });
 
   return (
     <div id="book" className="scroll-mt-28 bg-paper shadow-[0_0_0_1px_var(--color-line)]">
@@ -102,16 +103,20 @@ export function BookingCard({ apartment: a }: { apartment: Apartment }) {
               </dt>
               <dd className="tabular-nums">{naira(q.subtotal)}</dd>
             </div>
-            <div className="flex justify-between gap-4">
-              <dt className="text-muted">Cleaning</dt>
-              <dd className="tabular-nums">{naira(q.cleaningFee)}</dd>
-            </div>
+            {q.cleaningFee > 0 && (
+              <div className="flex justify-between gap-4">
+                <dt className="text-muted">Cleaning</dt>
+                <dd className="tabular-nums">{naira(q.cleaningFee)}</dd>
+              </div>
+            )}
             <div className="flex justify-between gap-4 border-t border-line pt-3 text-[1.0625rem] font-medium">
               <dt>Total</dt>
               <dd className="tabular-nums">{naira(q.total)}</dd>
             </div>
             <p className="pt-1 text-[0.8125rem] leading-[1.5] text-muted">
-              Plus a refundable {naira(a.cautionFee)} caution deposit, returned within 48 hours of check-out.
+              {a.cautionFee > 0
+                ? `Plus a refundable ${naira(a.cautionFee)} security deposit.`
+                : "Plus a refundable security deposit, confirmed when you book."}
             </p>
           </dl>
         ) : (
@@ -129,17 +134,11 @@ export function BookingCard({ apartment: a }: { apartment: Apartment }) {
               Request on WhatsApp
             </Button>
           ) : (
-            <Button href={wa} size="lg" icon={MessageCircle} className="w-full">
+            <WhatsAppButton message={message} size="lg" className="w-full" block side="top" align="end">
               {q ? "Request on WhatsApp" : "Ask on WhatsApp"}
-            </Button>
+            </WhatsAppButton>
           )}
-          <Button
-            href={`tel:${site.phone.replace(/\s/g, "")}`}
-            variant="outline"
-            size="lg"
-            icon={Phone}
-            className="w-full"
-          >
+          <Button href={telHref(site.phone)} variant="outline" size="lg" icon={Phone} className="w-full">
             Call {site.phone}
           </Button>
         </div>

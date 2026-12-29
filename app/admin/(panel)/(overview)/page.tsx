@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { PageHead, Panel, StatusPill, Empty } from "@/components/admin/ui";
-import { apartmentName, guestName } from "@/components/admin/booking-bits";
+import { guestName, needsFlat, placeName } from "@/components/admin/booking-bits";
 import { listBookings, listEnquiries } from "@/lib/data/admin";
 import { getAllApartments } from "@/lib/data/apartments";
 import { requireUser } from "@/lib/auth/session";
@@ -57,11 +57,13 @@ export default async function Overview() {
   }
 
   const bookings = seeBookings ? allBookings : [];
-  const tonight = inHouse(bookings, today)[0];
+  const staying = inHouse(bookings, today).sort((x, y) => x.checkOut.localeCompare(y.checkOut));
+  const tonight = staying[0];
   const soon = arrivals(bookings, addDays(today, 1), 7);
   const month = today.slice(0, 7);
   const listed = apartments.filter((a) => a.listed);
-  const occ = listed[0] ? occupancy(bookings, listed[0].slug, month) : null;
+  const units = listed.reduce((sum, a) => sum + a.units, 0);
+  const occ = listed.length ? occupancy(bookings, listed, month) : null;
   const owedTotal = totalOwed(allBookings);
   const awaiting = allBookings.filter((b) => b.status === "awaiting-payment");
   const fresh = enquiries.filter((e) => e.status === "new");
@@ -82,9 +84,22 @@ export default async function Overview() {
       ? [
           {
             label: "Tonight",
-            value: tonight ? guestName(tonight) : "Empty",
-            note: tonight ? `Leaves ${formatDate(tonight.checkOut)}` : "No one is staying tonight",
-            href: tonight ? `/admin/bookings/${tonight.ref}` : undefined,
+            // One stay: who it is. Several: how many flats are in use, and who leaves first.
+            value: !tonight
+              ? "Empty"
+              : staying.length === 1
+                ? guestName(tonight)
+                : `${staying.length} of ${units} flats`,
+            note: !tonight
+              ? "No one is staying tonight"
+              : staying.length === 1
+                ? `Leaves ${formatDate(tonight.checkOut)}`
+                : `First to leave: ${guestName(tonight)}, ${formatDate(tonight.checkOut)}`,
+            href: !tonight
+              ? undefined
+              : staying.length === 1
+                ? `/admin/bookings/${tonight.ref}`
+                : "/admin/bookings",
           },
           {
             label: "Arriving in the next 7 days",
@@ -98,7 +113,10 @@ export default async function Overview() {
                 {
                   label: `${MONTHS[Number(month.slice(5)) - 1]} occupancy`,
                   value: `${occ.percent}%`,
-                  note: `${occ.nights} of ${occ.nightsInMonth} nights booked`,
+                  note:
+                    units > 1
+                      ? `${occ.nights} of ${occ.capacity} nights booked, across ${plural(units, "flat")}`
+                      : `${occ.nights} of ${occ.capacity} nights booked`,
                 },
               ]
             : []),
@@ -122,7 +140,7 @@ export default async function Overview() {
     <>
       <PageHead
         title={`${lagosGreeting(now)}, ${first}`}
-        description={`${formatDate(today, { year: true })} in Lagos.`}
+        description={`${formatDate(today, { year: true })} in Akure.`}
       />
 
       {tiles.length > 0 && (
@@ -192,7 +210,11 @@ export default async function Overview() {
                           <span className="text-muted">{kind}</span> {guestName(b)}
                         </span>
                         <span className="block truncate text-[0.8125rem] text-muted">
-                          {apartmentName(b)}, {stayLabel(b.checkIn, b.checkOut)},{" "}
+                          {placeName(b)}
+                          {kind === "Arrives" && needsFlat(b, today) && (
+                            <span className="text-warn">, no flat yet</span>
+                          )}
+                          , {stayLabel(b.checkIn, b.checkOut)},{" "}
                           {plural(nightsBetween(b.checkIn, b.checkOut), "night")}
                         </span>
                         <span className="mt-1.5 block sm:hidden">
@@ -288,7 +310,7 @@ function Welcome({
     <>
       <PageHead
         title={`${greeting}, ${name}`}
-        description={`${formatDate(today, { year: true })} in Lagos.`}
+        description={`${formatDate(today, { year: true })} in Akure.`}
       />
       <Panel>
         {links.length ? (
