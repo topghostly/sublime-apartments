@@ -5,7 +5,7 @@ import { Empty, PageHead, Panel } from "@/components/admin/ui";
 import { requestTime } from "@/lib/admin/now";
 import { requirePermission } from "@/lib/auth/session";
 import { isPostId, todayInLagos } from "@/lib/blog-editor";
-import { getPostForEditing, type EditablePost } from "@/lib/data/blog-admin";
+import { getPostForEditing, listCategories, type EditablePost } from "@/lib/data/blog-admin";
 
 export const metadata: Metadata = { title: "Edit post" };
 
@@ -19,11 +19,16 @@ async function load(id: string): Promise<EditablePost | null | "unreachable"> {
   }
 }
 
-export default async function EditPost({ params }: PageProps<"/admin/blog/[id]">) {
+export default async function EditPost({ params, searchParams }: PageProps<"/admin/blog/[id]">) {
   // Signed in first: only then ask Sanity for the post.
-  const [{ id }, , now] = await Promise.all([params, requirePermission("blog"), requestTime()]);
+  const [{ id }, { restored }, , now] = await Promise.all([
+    params,
+    searchParams,
+    requirePermission("blog"),
+    requestTime(),
+  ]);
   if (!isPostId(id)) notFound();
-  const post = await load(id);
+  const [post, categories] = await Promise.all([load(id), listCategories()]);
   if (post === null) notFound();
   if (post === "unreachable") {
     return (
@@ -36,5 +41,13 @@ export default async function EditPost({ params }: PageProps<"/admin/blog/[id]">
     );
   }
   // A new key after Sanity changes underneath (another tab, Discard) starts the editor fresh.
-  return <PostEditor key={`${post.id}:${post.rev}`} post={post} today={todayInLagos(now)} />;
+  return (
+    <PostEditor
+      key={`${post.id}:${post.rev}`}
+      post={post}
+      today={todayInLagos(now)}
+      categories={categories}
+      restored={restored === "1"}
+    />
+  );
 }

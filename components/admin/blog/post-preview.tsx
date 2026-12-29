@@ -1,14 +1,42 @@
 "use client";
 
 import Image from "next/image";
+import { Monitor, Smartphone } from "lucide-react";
 import { PostBody } from "@/components/blog/post-body";
 import type { PostBody as Body } from "@/content/types";
 import { bodyHasText, type PostForm } from "@/lib/blog-editor";
 import { postDate } from "@/lib/format";
 import { focalPoint, photoSrc } from "@/lib/sanity/image";
 
+export type Device = "phone" | "computer";
+
+/** Phone or computer, for the preview. */
+export function DeviceToggle({ device, onChange }: { device: Device; onChange: (d: Device) => void }) {
+  return (
+    <div role="group" aria-label="Screen" className="flex h-10 items-center rounded-[2px] bg-surface p-1">
+      {(
+        [
+          ["phone", "Phone", Smartphone],
+          ["computer", "Computer", Monitor],
+        ] as const
+      ).map(([value, label, Icon]) => (
+        <button
+          key={value}
+          type="button"
+          aria-pressed={device === value}
+          onClick={() => onChange(value)}
+          className="inline-flex h-8 items-center gap-2 rounded-[2px] px-3 text-[0.875rem] text-muted aria-pressed:bg-paper aria-pressed:text-ink aria-pressed:shadow-[0_1px_2px_rgb(0_0_0/0.08)]"
+        >
+          <Icon aria-hidden="true" strokeWidth={1.5} className="size-4" />
+          {label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
 /** The post as it will look on the website, laid out like app/(site)/blog/[slug]/page.tsx. */
-export function PostPreview({ form, device }: { form: PostForm; device: "phone" | "computer" }) {
+export function PostPreview({ form, device }: { form: PostForm; device: Device }) {
   const { cover } = form;
   const phone = device === "phone";
   return (

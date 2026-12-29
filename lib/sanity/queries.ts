@@ -1,7 +1,7 @@
 import { defineQuery } from "groq";
 
-// Field names match the Studio's schemaTypes/post.ts. After changing a query, run
-// `npm run typegen` in ../studio-sublime-apartment to refresh sanity.types.ts.
+// Field names match sanity/schema/post.ts. After changing a query, run
+// `npm run typegen` to refresh sanity.types.ts.
 
 export const POSTS_QUERY = defineQuery(`
   *[_type == "post" && defined(slug.current)] | order(publishedAt desc, _createdAt desc) {

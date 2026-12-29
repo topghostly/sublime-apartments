@@ -1,11 +1,11 @@
-import type { BlogCategory } from "@/content/types";
-
 // The admin's blog editor, shared by the browser (form, checks) and the server (saving).
 // Posts are Sanity `post` documents; field names match sanity/schema/post.ts and
 // lib/sanity/queries.ts. A draft is the same document under the id `drafts.<id>`,
 // the way Sanity Studio stores drafts, so either can open the other's work.
 
-export const CATEGORIES: BlogCategory[] = ["Lagos", "Food", "Hosting"];
+/** Offered while no post has a category yet. After that, the list is whatever posts use. */
+export const STARTER_CATEGORIES = ["Lagos", "Food", "Hosting"];
+export const CATEGORY_MAX = 30;
 export const TITLE_SOFT_MAX = 90;
 export const EXCERPT_MAX = 200;
 export const SLUG_MAX = 80;
@@ -30,7 +30,7 @@ export type PostForm = {
   title: string;
   slug: string;
   excerpt: string;
-  category: BlogCategory | "";
+  category: string;
   /** `yyyy-mm-dd` */
   publishedAt: string;
   author: string;
@@ -113,7 +113,8 @@ export function publishErrors(form: PostForm): PostErrors {
   if (!form.excerpt.trim())
     e.excerpt = "Write a short summary. It shows on the blog page and in shared links.";
   else if (form.excerpt.length > EXCERPT_MAX) e.excerpt = `Keep the summary under ${EXCERPT_MAX} characters.`;
-  if (!form.category) e.category = "Pick a category.";
+  const category = form.category.trim() ? categoryError(form.category) : "Pick a category, or add one.";
+  if (category) e.category = category;
   if (!isDate(form.publishedAt)) e.publishedAt = "Pick a date.";
   if (!form.author.trim()) e.author = "Say who wrote it.";
   if (!form.cover) e.cover = "Add a cover photo.";
@@ -130,11 +131,60 @@ export function draftErrors(form: PostForm): PostErrors {
   if (form.excerpt.length > 1000) e.excerpt = "That summary is too long.";
   if (form.slug && (!/^[a-z0-9-]+$/.test(form.slug) || form.slug.length > SLUG_MAX))
     e.slug = "Use lowercase letters, numbers and dashes only.";
-  if (form.category && !CATEGORIES.includes(form.category)) e.category = "Pick a category.";
+  const category = form.category && categoryError(form.category);
+  if (category) e.category = category;
   if (form.publishedAt && !isDate(form.publishedAt)) e.publishedAt = "Pick a date.";
   if (form.author.length > 100) e.author = "That name is too long.";
   if (form.body.length > 2000) e.body = "This post is too long to save.";
   return e;
+}
+
+/* ---------- Categories ---------- */
+
+/** Spaces tidied and the first letter capitalised: "  food   in lagos" is "Food in lagos". */
+export function tidyCategory(input: string): string {
+  const v = input.trim().replace(/\s+/g, " ");
+  return v.charAt(0).toLocaleUpperCase("en-GB") + v.slice(1);
+}
+
+const sameCategory = (a: string, b: string) => a.localeCompare(b, "en-GB", { sensitivity: "base" }) === 0;
+
+/** What was typed, spelt the way an existing category already is, so "food" joins "Food". */
+export function matchCategory(input: string, known: readonly string[]): string {
+  const tidy = tidyCategory(input);
+  return known.find((k) => sameCategory(k, tidy)) ?? tidy;
+}
+
+/** Why a category can't be used, or undefined when it can. */
+export function categoryError(category: string): string | undefined {
+  if (category.length > CATEGORY_MAX) return `Keep the category under ${CATEGORY_MAX} characters.`;
+  if (!/^[\p{L}\p{N}][\p{L}\p{N} &'’.,-]*$/u.test(category)) return "Use letters, numbers and spaces only.";
+  return undefined;
+}
+
+/**
+ * The categories to offer, most used first: one count per post, however it's spelt.
+ * The starter list only while no post has a category.
+ */
+export function rankCategories(used: readonly { post: string; category?: string | null }[]): string[] {
+  const groups = new Map<string, { posts: Set<string>; spellings: Map<string, number> }>();
+  for (const { post, category } of used) {
+    const name = category ? tidyCategory(category) : "";
+    if (!name || categoryError(name)) continue;
+    const key = name.toLocaleLowerCase("en-GB");
+    const g = groups.get(key) ?? { posts: new Set(), spellings: new Map() };
+    g.posts.add(post);
+    g.spellings.set(name, (g.spellings.get(name) ?? 0) + 1);
+    groups.set(key, g);
+  }
+  if (!groups.size) return [...STARTER_CATEGORIES];
+  return [...groups.values()]
+    .map((g) => ({
+      count: g.posts.size,
+      name: [...g.spellings.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0][0],
+    }))
+    .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name, "en-GB"))
+    .map((c) => c.name);
 }
 
 /* ---------- Sanity documents ---------- */
@@ -192,7 +242,7 @@ export function fromDocument(doc: StoredPost): PostForm {
     title: doc.title ?? "",
     slug: doc.slug?.current ?? "",
     excerpt: doc.excerpt ?? "",
-    category: CATEGORIES.includes(doc.category as BlogCategory) ? (doc.category as BlogCategory) : "",
+    category: doc.category ?? "",
     publishedAt: doc.publishedAt ?? "",
     author: doc.author ?? "",
     cover: c?.asset?._ref

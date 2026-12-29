@@ -13,9 +13,10 @@ import {
   CircleCheck,
   Ellipsis,
   Eye,
-  Monitor,
+  History,
   PenLine,
-  Smartphone,
+  Plus,
+  RefreshCw,
   X,
 } from "lucide-react";
 import {
@@ -31,11 +32,13 @@ import { StatusPill } from "@/components/admin/ui";
 import { Button } from "@/components/ui/button";
 import { site } from "@/content/site";
 import {
-  CATEGORIES,
+  CATEGORY_MAX,
   EXCERPT_MAX,
   TITLE_SOFT_MAX,
   STATUS_LABEL,
+  categoryError,
   emptyPost,
+  matchCategory,
   publishErrors,
   sameForm,
   savedAgo,
@@ -47,7 +50,7 @@ import {
 } from "@/lib/blog-editor";
 import type { EditablePost } from "@/lib/data/blog-admin";
 import { CoverField } from "./cover-field";
-import { PostPreview } from "./post-preview";
+import { DeviceToggle, PostPreview, type Device } from "./post-preview";
 import { Modal } from "./modal";
 
 // The text editor runs in the browser only: it needs the page's selection and layout.
@@ -107,6 +110,14 @@ async function call(action: () => Promise<SaveResult>): Promise<SaveResult> {
   }
 }
 
+/**
+ * Makes the website show a publish or unpublish on the very next visit. Best effort: Sanity's
+ * webhook does the same within seconds if this doesn't get through.
+ */
+async function refreshWebsite() {
+  await fetch("/admin/refresh-blog", { method: "POST" }).catch(() => undefined);
+}
+
 function useNow(every = 30_000) {
   const [now, setNow] = useState<number | null>(null);
   useEffect(() => {
@@ -133,7 +144,19 @@ function useAutoGrow(value: string) {
   return ref;
 }
 
-export function PostEditor({ post, today }: { post: EditablePost | null; today: string }) {
+export function PostEditor({
+  post,
+  today,
+  categories,
+  restored = false,
+}: {
+  post: EditablePost | null;
+  today: string;
+  /** Categories the posts use, most used first. */
+  categories: string[];
+  /** Just restored from Earlier versions: say so once. */
+  restored?: boolean;
+}) {
   const router = useRouter();
   const [initial] = useState(() => post?.form ?? emptyPost(today));
   const [form, setForm] = useState(initial);
@@ -149,10 +172,20 @@ export function PostEditor({ post, today }: { post: EditablePost | null; today: 
   const [tried, setTried] = useState(false);
   const [serverErrors, setServerErrors] = useState<PostErrors>({});
   const [mode, setMode] = useState<"write" | "preview">("write");
-  const [device, setDevice] = useState<"phone" | "computer">("phone");
+  const [device, setDevice] = useState<Device>("phone");
   const [confirm, setConfirm] = useState<Confirm | null>(null);
   const [busy, setBusy] = useState<"publish" | Confirm | null>(null);
-  const [notice, setNotice] = useState<Notice | null>(null);
+  const [notice, setNotice] = useState<Notice | null>(
+    restored
+      ? {
+          tone: "ok",
+          text:
+            post?.status === "published"
+              ? "Earlier version restored. It's the version on the website, so there's nothing to publish."
+              : "Earlier version restored. Check it over, then publish to put it on the website.",
+        }
+      : null,
+  );
   const [bodyKey, setBodyKey] = useState(0);
   // For rendering: what the server last saved, and the post's id once it has one.
   const [savedForm, setSavedForm] = useState(initial);
@@ -243,6 +276,11 @@ export function PostEditor({ post, today }: { post: EditablePost | null; today: 
     timer.current = null;
   };
 
+  // The "restored" notice shows once: a refresh opens the editor without it.
+  useEffect(() => {
+    if (restored) window.history.replaceState(null, "", window.location.pathname);
+  }, [restored]);
+
   // Autosave: a moment after the last change. A new post saves once something is written.
   useEffect(() => {
     if (!dirty || blocked.current) return;
@@ -302,6 +340,13 @@ export function PostEditor({ post, today }: { post: EditablePost | null; today: 
     router.push("/admin/blog");
   };
 
+  const openHistory = async () => {
+    cancelTimer();
+    if (!(await saveNow())) return;
+    leaving.current = true;
+    router.push(`/admin/blog/${meta.current.id}/history`);
+  };
+
   const publish = async () => {
     setTried(true);
     setNotice(null);
@@ -325,6 +370,7 @@ export function PostEditor({ post, today }: { post: EditablePost | null; today: 
       const r = await call(() => publishPost(meta.current.id, snapshot, meta.current.rev));
       return { r, saved: apply(r, snapshot), slug: snapshot.slug };
     });
+    if (result.saved) await refreshWebsite();
     setBusy(null);
     if (result.saved) {
       setTried(false);
@@ -379,6 +425,7 @@ export function PostEditor({ post, today }: { post: EditablePost | null; today: 
       const r = await call(() => action(id!, meta.current.rev!));
       return { r, saved: apply(r, snapshot) };
     });
+    if (result.saved && what === "unpublish") await refreshWebsite();
     setBusy(null);
     setConfirm(null);
     if (!result.saved) {
@@ -475,6 +522,7 @@ export function PostEditor({ post, today }: { post: EditablePost | null; today: 
             canDiscard={status === "changes"}
             canUnpublish={!!liveSlug}
             canDelete={!!postId || !sameForm(form, emptyPost(today))}
+            onHistory={postId ? () => void openHistory() : null}
             onPick={setConfirm}
           />
           {isCleanLive ? (
@@ -487,7 +535,7 @@ export function PostEditor({ post, today }: { post: EditablePost | null; today: 
               size="sm"
               onClick={() => void publish()}
               disabled={busy !== null || save.kind === "conflict"}
-              className="max-sm:[&_span]:px-3"
+              className="max-sm:[&>span]:px-3"
             >
               <span className="sm:hidden">{busy === "publish" ? "Publishing…" : "Publish"}</span>
               <span className="hidden sm:inline">{publishLabel}</span>
@@ -594,7 +642,7 @@ export function PostEditor({ post, today }: { post: EditablePost | null; today: 
                 form={form}
                 errors={errors}
                 update={update}
-                autoSlug={autoSlug}
+                categories={categories}
                 setAutoSlug={setAutoSlug}
                 liveSlug={liveSlug}
               />
@@ -608,29 +656,7 @@ export function PostEditor({ post, today }: { post: EditablePost | null; today: 
               <p className="max-w-[52ch] text-[0.9375rem] leading-[1.55] text-muted">
                 How the post will look on the website. Nothing here is live until you publish.
               </p>
-              <div
-                role="group"
-                aria-label="Screen"
-                className="flex h-10 items-center rounded-[2px] bg-surface p-1"
-              >
-                {(
-                  [
-                    ["phone", "Phone", Smartphone],
-                    ["computer", "Computer", Monitor],
-                  ] as const
-                ).map(([value, label, Icon]) => (
-                  <button
-                    key={value}
-                    type="button"
-                    aria-pressed={device === value}
-                    onClick={() => setDevice(value)}
-                    className="inline-flex h-8 items-center gap-2 rounded-[2px] px-3 text-[0.875rem] text-muted aria-pressed:bg-paper aria-pressed:text-ink aria-pressed:shadow-[0_1px_2px_rgb(0_0_0/0.08)]"
-                  >
-                    <Icon aria-hidden="true" strokeWidth={1.5} className="size-4" />
-                    {label}
-                  </button>
-                ))}
-              </div>
+              <DeviceToggle device={device} onChange={setDevice} />
             </div>
             <PostPreview form={form} device={device} />
           </div>
@@ -807,51 +833,32 @@ function DetailsPanel({
   form,
   errors,
   update,
-  autoSlug,
+  categories,
   setAutoSlug,
   liveSlug,
 }: {
   form: PostForm;
   errors: PostErrors;
   update: (patch: Partial<PostForm>) => void;
-  autoSlug: boolean;
+  categories: string[];
   setAutoSlug: (v: boolean) => void;
   liveSlug: string | null;
 }) {
   const host = site.url.replace(/^https?:\/\//, "");
   const fromTitle = slugify(form.title);
+  // A live post's address only changes when someone asks: it stops following the title.
+  const generate = () => {
+    if (!liveSlug) setAutoSlug(true);
+    update({ slug: fromTitle });
+  };
   return (
     <section className="space-y-7">
-      <div>
-        <p id="post-category-label" className="mb-3 text-[0.875rem] font-medium">
-          Category
-        </p>
-        <div
-          id="post-category"
-          role="radiogroup"
-          aria-labelledby="post-category-label"
-          tabIndex={-1}
-          className="flex flex-wrap gap-2 outline-none"
-        >
-          {CATEGORIES.map((c) => (
-            <button
-              key={c}
-              type="button"
-              role="radio"
-              aria-checked={form.category === c}
-              onClick={() => update({ category: c })}
-              className={`h-9 rounded-full px-4 text-[0.875rem] transition-colors ${
-                form.category === c
-                  ? "bg-ink text-paper"
-                  : `bg-paper text-ink/80 hover:text-ink ${errors.category ? "shadow-[inset_0_0_0_1px_var(--color-bad)]" : "shadow-[inset_0_0_0_1px_var(--color-line)] hover:shadow-[inset_0_0_0_1px_var(--color-ink)]"}`
-              }`}
-            >
-              {c}
-            </button>
-          ))}
-        </div>
-        {errors.category && <p className="mt-2 text-[0.8125rem] text-bad">{errors.category}</p>}
-      </div>
+      <CategoryField
+        value={form.category}
+        known={categories}
+        error={errors.category}
+        onChange={(category) => update({ category })}
+      />
 
       <div>
         <label htmlFor="post-date" className="mb-3 block text-[0.875rem] font-medium">
@@ -906,8 +913,24 @@ function DetailsPanel({
             onBlur={() => form.slug && update({ slug: slugify(form.slug) })}
             aria-invalid={!!errors.slug}
             spellCheck={false}
-            className="min-w-0 flex-1 bg-transparent py-3 pr-3.5 outline-none"
+            className="min-w-0 flex-1 bg-transparent py-3 pr-2 outline-none"
           />
+          <button
+            type="button"
+            onClick={generate}
+            disabled={!fromTitle || form.slug === fromTitle}
+            title={
+              !fromTitle
+                ? "Write a title first"
+                : form.slug === fromTitle
+                  ? "Already made from the title"
+                  : "Make the web address from the title"
+            }
+            className="m-1 flex shrink-0 items-center gap-1.5 rounded-[2px] px-2.5 text-[0.8125rem] font-medium text-ink transition-colors hover:bg-ink/[0.06] disabled:text-muted disabled:hover:bg-transparent"
+          >
+            <RefreshCw aria-hidden size={14} strokeWidth={1.75} />
+            Generate
+          </button>
         </div>
         {errors.slug ? (
           <p className="mt-2 text-[0.8125rem] text-bad">{errors.slug}</p>
@@ -924,26 +947,146 @@ function DetailsPanel({
           </p>
         ) : (
           <p className="mt-2 text-[0.8125rem] leading-[1.5] break-all text-muted">
-            {form.slug ? `${host}/blog/${form.slug}` : "Made from the title as you type it."}
-            {!autoSlug && !liveSlug && fromTitle && form.slug !== fromTitle && (
-              <>
-                {" "}
-                <button
-                  type="button"
-                  onClick={() => {
-                    setAutoSlug(true);
-                    update({ slug: fromTitle });
-                  }}
-                  className="break-normal text-ink underline decoration-1 underline-offset-4"
-                >
-                  Match the title
-                </button>
-              </>
-            )}
+            {form.slug
+              ? `${host}/blog/${form.slug}`
+              : "Made from the title as you type it, or press Generate."}
           </p>
         )}
       </div>
     </section>
+  );
+}
+
+/** Pick a category the posts already use, or add one. "food" typed joins "Food". */
+function CategoryField({
+  value,
+  known,
+  error,
+  onChange,
+}: {
+  value: string;
+  known: string[];
+  error?: string;
+  onChange: (category: string) => void;
+}) {
+  const [adding, setAdding] = useState(false);
+  const [typed, setTyped] = useState("");
+  const [problem, setProblem] = useState<string | null>(null);
+  const input = useRef<HTMLInputElement>(null);
+  const addButton = useRef<HTMLButtonElement>(null);
+  const isValue = (c: string) => !!value && matchCategory(value, [c]) === c;
+  // The post's own category stays on the list, even when no other post uses it yet.
+  const options = value && !known.some(isValue) ? [...known, value] : known;
+
+  useEffect(() => {
+    if (adding) input.current?.focus();
+  }, [adding]);
+
+  const close = () => {
+    setAdding(false);
+    setTyped("");
+    setProblem(null);
+    requestAnimationFrame(() => addButton.current?.focus());
+  };
+  const add = () => {
+    if (!typed.trim()) return close();
+    const name = matchCategory(typed, options);
+    const wrong = categoryError(name);
+    if (wrong) return setProblem(wrong);
+    onChange(name);
+    close();
+  };
+
+  const shown = problem ?? error;
+  return (
+    <div>
+      <p id="post-category-label" className="mb-3 text-[0.875rem] font-medium">
+        Category
+      </p>
+      <div className="flex flex-wrap gap-2">
+        <div
+          id="post-category"
+          role="radiogroup"
+          aria-labelledby="post-category-label"
+          tabIndex={-1}
+          className="contents"
+        >
+          {options.map((c) => {
+            const on = isValue(c);
+            return (
+              <button
+                key={c}
+                type="button"
+                role="radio"
+                aria-checked={on}
+                onClick={() => onChange(c)}
+                className={`h-9 rounded-full px-4 text-[0.875rem] transition-colors ${
+                  on
+                    ? "bg-ink text-paper"
+                    : `bg-paper text-ink/80 hover:text-ink ${error ? "shadow-[inset_0_0_0_1px_var(--color-bad)]" : "shadow-[inset_0_0_0_1px_var(--color-line)] hover:shadow-[inset_0_0_0_1px_var(--color-ink)]"}`
+                }`}
+              >
+                {c}
+              </button>
+            );
+          })}
+        </div>
+        {!adding && (
+          <button
+            ref={addButton}
+            type="button"
+            onClick={() => setAdding(true)}
+            className="flex h-9 items-center gap-1.5 rounded-full border border-dashed border-line px-4 text-[0.875rem] text-ink/80 transition-colors hover:border-ink hover:text-ink"
+          >
+            <Plus aria-hidden size={14} strokeWidth={1.75} />
+            New category
+          </button>
+        )}
+      </div>
+
+      {adding && (
+        <div className="mt-3 flex gap-2">
+          <input
+            ref={input}
+            value={typed}
+            onChange={(e) => {
+              setTyped(e.target.value);
+              setProblem(null);
+            }}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") {
+                e.preventDefault();
+                add();
+              } else if (e.key === "Escape") {
+                e.preventDefault();
+                close();
+              }
+            }}
+            maxLength={CATEGORY_MAX}
+            placeholder="For example, Nightlife"
+            aria-label="New category"
+            aria-invalid={!!problem}
+            className={`${inputClass} h-12 min-w-0 flex-1`}
+          />
+          <Button type="button" onClick={add}>
+            Add
+          </Button>
+          <button
+            type="button"
+            onClick={close}
+            aria-label="Cancel"
+            className="grid size-12 shrink-0 place-items-center text-muted hover:text-ink"
+          >
+            <X aria-hidden size={18} strokeWidth={1.75} />
+          </button>
+        </div>
+      )}
+
+      <p className={`mt-2 text-[0.8125rem] leading-[1.5] ${shown ? "text-bad" : "text-muted"}`}>
+        {shown ??
+          "Shown on the post and its card. Reuse one when it fits, so related posts are shown together."}
+      </p>
+    </div>
   );
 }
 
@@ -989,12 +1132,15 @@ function MoreMenu({
   canDiscard,
   canUnpublish,
   canDelete,
+  onHistory,
   onPick,
 }: {
   liveSlug: string | null;
   canDiscard: boolean;
   canUnpublish: boolean;
   canDelete: boolean;
+  /** Opens Earlier versions, once the post has been saved. */
+  onHistory: (() => void) | null;
   onPick: (what: Confirm) => void;
 }) {
   const [open, setOpen] = useState(false);
@@ -1012,7 +1158,7 @@ function MoreMenu({
     };
   }, [open]);
 
-  if (!liveSlug && !canDiscard && !canUnpublish && !canDelete) return null;
+  if (!liveSlug && !onHistory && !canDiscard && !canUnpublish && !canDelete) return null;
   const item =
     "flex w-full items-center gap-2 px-4 py-2.5 text-left text-[0.9375rem] hover:bg-surface focus-visible:bg-surface focus-visible:outline-none";
   const pick = (what: Confirm) => {
@@ -1048,6 +1194,20 @@ function MoreMenu({
               View on the website
               <ArrowUpRight aria-hidden="true" strokeWidth={1.5} className="ml-auto size-4 text-muted" />
             </a>
+          )}
+          {onHistory && (
+            <button
+              role="menuitem"
+              type="button"
+              className={item}
+              onClick={() => {
+                setOpen(false);
+                onHistory();
+              }}
+            >
+              Earlier versions
+              <History aria-hidden="true" strokeWidth={1.5} className="ml-auto size-4 text-muted" />
+            </button>
           )}
           {canDiscard && (
             <button role="menuitem" type="button" className={item} onClick={() => pick("discard")}>
@@ -1100,7 +1260,8 @@ const CONFIRM_TEXT: Record<
   },
   discard: {
     title: "Discard your changes?",
-    body: () => "The post goes back to the version on the website. What you changed since then is lost.",
+    body: () =>
+      "The post goes back to the version on the website. Your changes stay under Earlier versions, in case you want them back.",
     action: "Discard changes",
     busy: "Discarding…",
   },

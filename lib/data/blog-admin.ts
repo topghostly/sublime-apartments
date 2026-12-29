@@ -4,6 +4,8 @@ import {
   draftId,
   fromDocument,
   isDraftId,
+  rankCategories,
+  STARTER_CATEGORIES,
   statusOf,
   type PostForm,
   type PostStatus,
@@ -88,4 +90,30 @@ export async function getPostForEditing(id: string): Promise<EditablePost | null
     liveSlug: published?.slug?.current ?? null,
     updatedAt: shown._updatedAt,
   };
+}
+
+/** For the history screen: the post as the editor has it now, and as the website shows it. */
+export async function getPostStates(
+  id: string,
+): Promise<{ current: PostForm; live: PostForm | null } | null> {
+  const [published, draft] = await writeClient().fetch<[Row | null, Row | null]>(
+    `[*[_id == $id][0]{${FIELDS}}, *[_id == $draft][0]{${FIELDS}}]`,
+    { id, draft: draftId(id) },
+  );
+  const shown = draft ?? published;
+  if (!shown) return null;
+  return { current: fromDocument(shown), live: published ? fromDocument(published) : null };
+}
+
+/** The categories posts use, drafts included, most used first. The starter list if Sanity doesn't answer. */
+export async function listCategories(): Promise<string[]> {
+  try {
+    const rows = await writeClient().fetch<{ _id: string; category: string | null }[]>(
+      `*[_type == "post" && defined(category) && !(_id in path("versions.**"))]{_id, category}`,
+    );
+    return rankCategories(rows.map((r) => ({ post: baseId(r._id), category: r.category })));
+  } catch (error) {
+    console.error("Blog editor: could not load the categories from Sanity", error);
+    return [...STARTER_CATEGORIES];
+  }
 }

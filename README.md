@@ -22,7 +22,7 @@ Guests browse the apartments, check live availability and send a booking request
 - Enquiries from the contact form
 - Calendar with date blocking
 - Apartments: add, edit, hide and archive, with photos in object storage
-- Blog: write, edit and publish posts in the admin's own editor, with drafts that save as you type
+- Blog: write, edit and publish posts in the admin's own editor, with drafts that save as you type and earlier versions to look back at and restore
 - Team: invite people with a one-time setup link and choose which areas each person can use
 - Sign-in with passkeys only (Face ID, fingerprint, screen lock or PIN). Sessions last one day and are checked on the server for every page and action
 
@@ -66,7 +66,9 @@ For the developer there is also a master key login, separate from passkeys, with
 
 Posts are written in the admin at `/admin/blog`, by anyone with the Blog permission. There is no Sanity account to sign in to: the editor (`components/admin/blog/`) saves through server actions (`app/admin/(panel)/blog/actions.ts`) with `SANITY_WRITE_TOKEN`, a Sanity token with the Editor role that never reaches the browser. Writing saves a draft (`drafts.<id>`, the same way Sanity Studio stores drafts) a moment after each change; Publish copies it live. The website reads published posts without a token (`lib/sanity/`) and caches them under the `blog` tag (`lib/data/blog.ts`).
 
-When a post is published, changed or deleted, the editor refreshes the blog straight away. Sanity also calls `/api/revalidate/blog` with a signed request, which covers changes made anywhere else. The webhook ("Website: refresh the blog") and `SANITY_REVALIDATE_SECRET` on Vercel must share the same secret.
+When a post is published, changed or deleted, the editor refreshes the blog straight away (publishing and unpublishing go through `/admin/refresh-blog`, because expiring the tag inside the server action would re-render the editor underneath the writer). Sanity also calls `/api/revalidate/blog` with a signed request, which covers changes made anywhere else. The webhook ("Website: refresh the blog") and `SANITY_REVALIDATE_SECRET` on Vercel must share the same secret.
+
+Earlier versions of each post are kept in Postgres (`post_versions`, `lib/data/blog-versions.ts`), not in Sanity: Sanity's free plan keeps only 3 days of history and records every change under the website's token rather than the person. One version is kept per editing session (saves by the same person less than 10 minutes apart), plus one per publish and one per restore. The first save of a post written elsewhere, such as in Studio, keeps the post as it was first. Restoring puts the version back as a draft, so nothing changes on the website until someone publishes; deleting a post deletes its versions.
 
 For local work on the blog, set `NEXT_PUBLIC_SANITY_DATASET=development` so test posts go to the `development` dataset instead of the live one.
 

@@ -100,9 +100,9 @@ const toneFor: Record<string, Tone> = {
 export function StatusPill({ status }: { status: string }) {
   const tone = toneFor[status] ?? "muted";
   return (
-    <span className="inline-flex items-center gap-2 text-[0.875rem] whitespace-nowrap">
-      <span aria-hidden="true" className={`size-1.5 rounded-full bg-current ${tones[tone]}`} />
-      {status}
+    <span className="inline-flex max-w-full items-center gap-2 text-[0.875rem] whitespace-nowrap">
+      <span aria-hidden="true" className={`size-1.5 shrink-0 rounded-full bg-current ${tones[tone]}`} />
+      <span className="truncate">{status}</span>
     </span>
   );
 }

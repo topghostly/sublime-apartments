@@ -16,6 +16,7 @@ import {
   uuid,
 } from "drizzle-orm/pg-core";
 import type { Amenity } from "@/content/types";
+import type { PostForm } from "@/lib/blog-editor";
 
 // Lakebase Postgres on Neon. Money is in kobo (₦1 = 100 kobo) as bigint: whole numbers, so no
 // rounding drift, and the unit Paystack uses. People type and read naira; lib/money.ts converts.
@@ -262,3 +263,36 @@ export const authChallenges = pgTable("auth_challenges", {
   inviteHash: text(),
   expiresAt: timestamp({ withTimezone: true }).notNull(),
 });
+
+/* ---------- Blog ---------- */
+
+// The posts themselves live in Sanity. Their history lives here: Sanity keeps only a few days
+// of it on its free plan, and records every change as the website's token, not the person.
+
+export const postVersionKind = pgEnum("post_version_kind", ["draft", "published", "restored"]);
+
+/**
+ * Earlier versions of a blog post, for "Earlier versions" in the editor. One row per editing
+ * session (saves by the same person a few minutes apart update one row), one per publish, and
+ * one per restore.
+ */
+export const postVersions = pgTable(
+  "post_versions",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    /** The Sanity post id, without `drafts.`. */
+    postId: text().notNull(),
+    kind: postVersionKind().notNull(),
+    form: jsonb().$type<PostForm>().notNull(),
+    /** SHA-256 of the form, to tell which version is the one in the editor or on the website. */
+    fingerprint: text().notNull(),
+    savedBy: uuid().references(() => users.id, { onDelete: "set null" }),
+    /** As it was then, so the name stays if the person leaves the team. Null when not known. */
+    savedByName: text(),
+    /** For a restore: when the version it brought back was saved. */
+    restoredFrom: timestamp({ withTimezone: true }),
+    createdAt: created(),
+    updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index().on(t.postId, t.updatedAt)],
+);

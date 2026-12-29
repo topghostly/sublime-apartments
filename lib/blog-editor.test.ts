@@ -1,17 +1,22 @@
 import { describe, expect, it } from "vitest";
 import {
   baseId,
+  categoryError,
   draftErrors,
   draftId,
   emptyPost,
   fromDocument,
   isPostId,
+  matchCategory,
   normaliseHref,
   publishErrors,
+  rankCategories,
   sameForm,
   savedAgo,
   slugify,
   statusOf,
+  STARTER_CATEGORIES,
+  tidyCategory,
   toDocument,
   todayInLagos,
   type BodyBlock,
@@ -137,7 +142,13 @@ describe("draftErrors", () => {
   it("still stops absurd input", () => {
     expect(draftErrors(ready({ title: "x".repeat(301) })).title).toBeDefined();
     expect(draftErrors(ready({ slug: "<script>" })).slug).toBeDefined();
-    expect(draftErrors(ready({ category: "Nightlife" as PostForm["category"] })).category).toBeDefined();
+    expect(draftErrors(ready({ category: "x".repeat(31) })).category).toBeDefined();
+    expect(draftErrors(ready({ category: "<b>Food</b>" })).category).toBeDefined();
+  });
+
+  it("takes a category nobody has used before", () => {
+    expect(draftErrors(ready({ category: "Nightlife" }))).toEqual({});
+    expect(publishErrors(ready({ category: "Nightlife" }))).toEqual({});
   });
 });
 
@@ -218,5 +229,55 @@ describe("savedAgo", () => {
     expect(savedAgo(now - 5 * 60_000, now)).toBe("5 min ago");
     expect(savedAgo(now - 3 * 3_600_000, now)).toBe("3 h ago");
     expect(savedAgo(Date.parse("2026-12-19T12:00:00Z"), now)).toBe("on 19 Dec");
+  });
+});
+
+describe("categories", () => {
+  it("tidies what was typed", () => {
+    expect(tidyCategory("  food   in lagos ")).toBe("Food in lagos");
+    expect(tidyCategory("")).toBe("");
+  });
+
+  it("joins an existing category whatever the capitals", () => {
+    expect(matchCategory("food", ["Lagos", "Food"])).toBe("Food");
+    expect(matchCategory(" HOSTING ", ["Hosting"])).toBe("Hosting");
+    expect(matchCategory("nightlife", ["Food"])).toBe("Nightlife");
+  });
+
+  it("accepts ordinary names and refuses odd ones", () => {
+    expect(categoryError("Food & drink")).toBeUndefined();
+    expect(categoryError("Lagos, after dark")).toBeUndefined();
+    expect(categoryError("Àṣà")).toBeUndefined();
+    expect(categoryError("-Food")).toBeDefined();
+    expect(categoryError("Food!")).toBeDefined();
+    expect(categoryError("x".repeat(31))).toBeDefined();
+  });
+
+  it("offers the most used first, one count per post", () => {
+    expect(
+      rankCategories([
+        { post: "a", category: "Food" },
+        { post: "a", category: "Food" }, // its draft
+        { post: "b", category: "Lagos" },
+        { post: "c", category: "lagos" },
+        { post: "d", category: "Hosting" },
+        { post: "e", category: "" },
+        { post: "f", category: null },
+      ]),
+    ).toEqual(["Lagos", "Food", "Hosting"]);
+  });
+
+  it("keeps the spelling most posts use", () => {
+    expect(
+      rankCategories([
+        { post: "a", category: "Eating out" },
+        { post: "b", category: "Eating Out" },
+        { post: "c", category: "Eating out" },
+      ]),
+    ).toEqual(["Eating out"]);
+  });
+
+  it("starts from a short list while no post has a category", () => {
+    expect(rankCategories([])).toEqual(STARTER_CATEGORIES);
   });
 });

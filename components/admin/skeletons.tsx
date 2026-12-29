@@ -495,3 +495,35 @@ export function PostEditorSkeleton() {
     </Loading>
   );
 }
+
+export function PostHistorySkeleton() {
+  return (
+    <Loading label="Loading the versions">
+      <Head back />
+      <div className="lg:grid lg:grid-cols-[19rem_minmax(0,1fr)] lg:gap-10 xl:gap-14">
+        <div className="bg-paper shadow-[inset_0_0_0_1px_var(--color-line)]">
+          <div className="border-b border-line bg-surface px-5 py-2.5">
+            <Bone className="h-3.5 w-16" />
+          </div>
+          {Array.from({ length: 5 }, (_, i) => (
+            <div key={i} className="space-y-2 border-b border-line px-5 py-4 last:border-0">
+              <Bone className="h-4 w-24" />
+              <Bone className="h-3.5 w-40" />
+            </div>
+          ))}
+        </div>
+        <div className="hidden space-y-6 lg:block">
+          <div className="flex items-start justify-between border-b border-line pb-5">
+            <div className="space-y-2">
+              <Bone className="h-5 w-52" />
+              <Bone className="h-4 w-32" />
+            </div>
+            <Bone className="h-10 w-44" />
+          </div>
+          <Bone className="h-4 w-3/4" />
+          <Bone className="mx-auto h-[36rem] w-full max-w-[390px]" />
+        </div>
+      </div>
+    </Loading>
+  );
+}

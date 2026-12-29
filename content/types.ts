@@ -83,8 +83,6 @@ export type Guide = {
   body: BlogBlock[];
 };
 
-export type BlogCategory = "Lagos" | "Food" | "Hosting";
-
 /** A blog post as lists and cards show it. Written by the client in Sanity Studio. */
 export type BlogPost = {
   /** Sanity document id, for "Edit" links into the Studio. */
@@ -96,7 +94,8 @@ export type BlogPost = {
   /** `yyyy-mm-dd` */
   publishedAt: string;
   author: string;
-  category: BlogCategory;
+  /** Chosen or added by the writer in the admin. */
+  category: string;
 };
 
 /** Portable text from the Studio: paragraphs, headings, quotes, lists and photos. */
