@@ -685,7 +685,7 @@ export function ApartmentForm({
 
       <Section
         title="Airbnb calendar"
-        hint="Keeps availability in step with Airbnb. The link is stored privately and never shown on the site."
+        hint="Airbnb is not linked yet, so bookings there don't show here. You can save the link now, ready for when it is. It is never shown on the site."
       >
         <Field
           label="Airbnb calendar link (optional)"

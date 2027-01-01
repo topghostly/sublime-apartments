@@ -226,7 +226,8 @@ export function AdminCalendar({
             <Field label="Note (optional)" name="note" hint="Only the team sees this.">
               <input id="note" name="note" className={inputClass} maxLength={200} />
             </Field>
-            <FormMessage state={state} />
+            {/* A saved message belongs to the last block, so it shows below once the form closes. */}
+            {state.status !== "saved" && <FormMessage state={state} />}
             <div className="flex flex-wrap gap-3">
               <SubmitButton pending={pending}>Block these nights</SubmitButton>
               <button
@@ -239,13 +240,16 @@ export function AdminCalendar({
             </div>
           </form>
         ) : (
-          <p className="mt-3 text-[0.9375rem] leading-[1.6] text-muted">
-            {from
-              ? "Now pick the last night to block."
-              : several
-                ? "Pick the first and last night on the calendar. A night disappears from the website once every flat is blocked or booked."
-                : "Pick the first and last night on the calendar. Blocked nights disappear from the website and from Airbnb."}
-          </p>
+          <>
+            <p className="mt-3 text-[0.9375rem] leading-[1.6] text-muted">
+              {from
+                ? "Now pick the last night to block."
+                : several
+                  ? "Pick the first and last night on the calendar. A night disappears from the website once every flat is blocked or booked."
+                  : "Pick the first and last night on the calendar. Blocked nights disappear from the website. Airbnb is not linked yet, so block them there too."}
+            </p>
+            {!from && state.status === "saved" && <FormMessage state={state} className="mt-4" />}
+          </>
         )}
       </div>
     </div>
