@@ -36,17 +36,17 @@ export function ApartmentSearch({ apartments }: { apartments: Apartment[] }) {
             <div aria-live="polite">
               <p className="text-h3">
                 {free === 0
-                  ? "Nothing is free for those dates"
+                  ? "No apartment is free on those dates"
                   : apartments.length === 1
-                    ? "Free for your dates"
-                    : `${free} of ${apartments.length} apartments free`}
+                    ? "It is free on your dates"
+                    : `${free} of ${apartments.length} apartments are free`}
               </p>
               <div className="mt-2 text-[0.9375rem] text-muted">
                 {formatDate(stay.checkIn)} to {formatDate(stay.checkOut)}, {plural(stay.guests, "guest")}.
                 {free === 0 && (
                   <>
                     {" "}
-                    Try other dates, or{" "}
+                    Choose other dates, or{" "}
                     <WhatsAppButton
                       look="link"
                       icon={false}
@@ -54,7 +54,7 @@ export function ApartmentSearch({ apartments }: { apartments: Apartment[] }) {
                     >
                       ask us on WhatsApp
                     </WhatsAppButton>{" "}
-                    for the nearest free nights.
+                    which days are free.
                   </>
                 )}
               </div>

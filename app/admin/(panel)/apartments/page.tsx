@@ -88,7 +88,7 @@ export default async function ApartmentsAdmin() {
           >
             <div className="flex items-start justify-between">
               <Plus aria-hidden="true" strokeWidth={1.5} className="size-6" />
-              <LogoMark className="h-10 w-auto text-ink/15" />
+              <LogoMark className="h-8 w-auto text-ink/15" />
             </div>
             <div>
               <p className="text-[1.125rem]">Add another apartment</p>

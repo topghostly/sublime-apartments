@@ -7,19 +7,21 @@ import { Button } from "@/components/ui/button";
 import { ApartmentListings } from "@/components/apartments/apartment-listing";
 import { ApartmentFacts } from "@/components/apartments/apartment-facts";
 import { AmenityList } from "@/components/apartments/amenity-list";
-import { GalleryGrid } from "@/components/gallery/gallery-grid";
-import { BlogCard } from "@/components/blog/blog-card";
+import { LookPicker } from "@/components/apartments/look-picker";
+import { FindUs } from "@/components/find-us";
+import { BlogCard, BlogFeature } from "@/components/blog/blog-card";
 import type { Apartment, BlogPost } from "@/content/types";
+import { looks, twoBedroom } from "@/content/photos";
 import { site, telHref } from "@/content/site";
 import { WhatsAppButton } from "@/components/whatsapp-button";
 
 export function Intro({ apartment: a }: { apartment: Apartment }) {
   return (
-    <section className="pt-24 md:pt-36">
+    <section className="pt-28 md:pt-40">
       <Container>
         <SectionHeader
           eyebrow={`${a.name}, ${a.area}`}
-          title="Somewhere quiet to come back to at the end of the day"
+          title="A quiet place to rest after a long day"
           description={a.summary}
           action={
             <Button href={`/apartments/${a.slug}`} variant="outline">
@@ -31,8 +33,8 @@ export function Intro({ apartment: a }: { apartment: Apartment }) {
           <div className="relative aspect-[4/3] overflow-hidden bg-surface md:col-span-8 md:aspect-[3/2]">
             <Image
               draggable={false}
-              src="/images/residence/living.webp"
-              alt="Living room with a cream sofa and afternoon sun through tall windows"
+              src={twoBedroom.skylineLiving.src}
+              alt={twoBedroom.skylineLiving.alt}
               fill
               sizes="(min-width: 768px) 66vw, 100vw"
               className="object-cover"
@@ -41,8 +43,8 @@ export function Intro({ apartment: a }: { apartment: Apartment }) {
           <div className="relative hidden overflow-hidden bg-surface md:col-span-4 md:block">
             <Image
               draggable={false}
-              src="/images/residence/linen.webp"
-              alt="Fresh white bed linen striped with light from the blinds"
+              src={twoBedroom.skylineBed.src}
+              alt={twoBedroom.skylineBed.alt}
               fill
               sizes="33vw"
               className="object-cover"
@@ -55,18 +57,17 @@ export function Intro({ apartment: a }: { apartment: Apartment }) {
   );
 }
 
-export function Gallery({ apartment: a }: { apartment: Apartment }) {
+/** The two-bedroom flats side by side. Shown on the home page and on the 2-bedroom page. */
+export function Looks({ className = "pt-28 md:pt-40" }: { className?: string }) {
   return (
-    <section className="pt-28 md:pt-40">
+    <section className={className}>
       <Container>
         <SectionHeader
-          eyebrow="Inside"
-          title="Furnished and ready when you arrive"
-          description="Every unit has air conditioning, a water heater for hot showers and a smart lock on the door."
+          title="Choose the flat you like"
+          description="Our 2-bedroom flats have the same rooms, but the colours and paintings are different. Tap a painting to see inside that flat."
         />
         <div className="mt-12 md:mt-16">
-          {/* Lead with rooms not already shown above; the viewer still has every photo. */}
-          <GalleryGrid images={[...a.images.slice(2), ...a.images.slice(0, 2)]} />
+          <LookPicker looks={looks} />
         </div>
       </Container>
     </section>
@@ -78,16 +79,16 @@ export function Amenities({ apartment: a }: { apartment: Apartment }) {
     <section className="mt-28 bg-surface py-24 md:mt-40 md:py-32">
       <Container className="grid gap-12 lg:grid-cols-12 lg:gap-8">
         <div className="lg:col-span-5">
-          <h2 className="max-w-[14ch] text-h2">Electricity and internet, around the clock</h2>
+          <h2 className="max-w-[14ch] text-h2">Electricity and internet, 24 hours a day</h2>
           <p className="mt-6 max-w-[40ch] text-[0.9375rem] leading-[1.6] text-muted">
-            Both stay on 24 hours a day, and the doors open with a smart lock. If something stops working
-            during your stay, message us and we will get it fixed.
+            They stay on day and night. Every door has a smart lock. If anything stops working while you are
+            here, send us a message and we will fix it.
           </p>
           <div className="relative mt-10 hidden aspect-[4/5] max-w-sm overflow-hidden lg:block">
             <Image
               draggable={false}
-              src="/images/residence/towels.webp"
-              alt="Folded towels in a patch of evening sun"
+              src={twoBedroom.smartLock.src}
+              alt={twoBedroom.smartLock.alt}
               fill
               sizes="25vw"
               className="object-cover"
@@ -102,28 +103,25 @@ export function Amenities({ apartment: a }: { apartment: Apartment }) {
   );
 }
 
+/** Every kind of stay, one on top of the other, each with its photos. */
 export function Catalog({ apartments }: { apartments: Apartment[] }) {
   return (
-    <section className="pt-28 md:pt-40">
+    <section className="pt-24 md:pt-36">
       <Container>
         <SectionHeader
           eyebrow="Apartments"
-          title={
-            apartments.length === 1
-              ? "One home, looked after properly"
-              : "A room or a whole flat, at one address"
-          }
-          description="Every unit is looked after by the same people, so the standard is the same whichever you choose."
+          title="See inside before you come"
+          description="Tap any apartment to look around and see the free dates."
           action={
             <Link
               href="/apartments"
               className="text-[0.9375rem] underline decoration-1 underline-offset-4 hover:no-underline"
             >
-              View all apartments
+              See all apartments
             </Link>
           }
         />
-        <ApartmentListings apartments={apartments} className="mt-14 md:mt-20" />
+        <ApartmentListings apartments={apartments} className="mt-12 md:mt-16" />
       </Container>
     </section>
   );
@@ -131,16 +129,16 @@ export function Catalog({ apartments }: { apartments: Apartment[] }) {
 
 const steps = [
   {
-    title: "Pick your dates",
-    text: "The calendar on the apartment page matches our other listings, so the nights you see open are free.",
+    title: "Choose your dates",
+    text: "Open the apartment you like and look at the calendar. Days with a line through them are already booked.",
   },
   {
-    title: "Confirm on WhatsApp",
-    text: "Your dates and guest count arrive in one message. We reply with the total and how to pay, and hold the dates while you do.",
+    title: "Send us a WhatsApp message",
+    text: "The message is already written for you, with your dates inside. Just press send. We will reply with the total price and how to pay.",
   },
   {
-    title: "Arrive from 2pm",
-    text: "Bring a valid means of identification, which we need to confirm your booking. Check-out is by 12 noon on your last day.",
+    title: "Come from 2pm",
+    text: "Bring a valid ID. We need to see it to confirm your booking. On your last day, you leave by 12 noon.",
   },
 ];
 
@@ -149,9 +147,10 @@ export function HowItWorks() {
     <section className="mt-28 bg-surface py-24 md:mt-40 md:py-32">
       <Container className="grid gap-12 lg:grid-cols-12 lg:gap-8">
         <div className="lg:col-span-5">
-          <h2 className="max-w-[12ch] text-h2">Booking direct takes three messages</h2>
+          <h2 className="max-w-[12ch] text-h2">How to book in 3 easy steps</h2>
           <p className="mt-6 max-w-[40ch] text-[0.9375rem] leading-[1.6] text-muted">
-            No platform service fee, and the person who answers is the person who looks after the apartment.
+            You book with us directly, so there is no extra website fee. The people who reply to you are the
+            same people who take care of the apartments.
           </p>
           <div className="mt-8">
             <WhatsAppButton>Chat on WhatsApp</WhatsAppButton>
@@ -182,8 +181,8 @@ export function Location() {
       <Container>
         <SectionHeader
           eyebrow="Location"
-          title="On a quiet street just inside Oba Ile First Gate"
-          description="A calm, secure residential part of Oba Ile, on the edge of Akure."
+          title="Find us inside Oba Ile First Gate"
+          description="It is a quiet and safe part of Oba Ile, in Akure."
         />
         <div className="mt-12 grid gap-10 border-t border-line pt-10 md:mt-16 lg:grid-cols-12 lg:gap-8">
           <address className="text-h2 not-italic lg:col-span-7">
@@ -195,11 +194,11 @@ export function Location() {
           </address>
           <div className="flex flex-col items-start gap-6 lg:col-span-4 lg:col-start-9 lg:pt-3">
             <p className="max-w-[42ch] text-[0.9375rem] leading-[1.6] text-muted">
-              Coming for the first time? Open the street in Google Maps, or call us for directions.
+              Is this your first time? Open the map, or call us and we will tell you the way.
             </p>
             <div className="flex flex-wrap gap-3">
               <Button href={site.maps} target="_blank" icon={MapPin}>
-                Get directions
+                Open the map
               </Button>
               <Button href={telHref(site.phone)} variant="outline" icon={Phone}>
                 Call {site.phone}
@@ -207,32 +206,46 @@ export function Location() {
             </div>
           </div>
         </div>
+        <FindUs className="mt-14 md:mt-20" />
       </Container>
     </section>
   );
 }
 
+/** The newest posts. The row fills its width with one, two or three of them. */
 export function BlogTeaser({ posts }: { posts: BlogPost[] }) {
+  const latest = posts.slice(0, 3);
+  const three = latest.length === 3;
   return (
     <section className="pt-28 md:pt-40">
       <Container>
         <SectionHeader
           eyebrow="Blog"
-          title="Notes from Akure"
-          description="What is on in Akure, places we like to eat, and what we are learning as hosts."
+          title="Read before you come"
+          description="Short and simple posts. They help you choose an apartment, book it and enjoy your stay."
           action={
             <Link
               href="/blog"
               className="text-[0.9375rem] underline decoration-1 underline-offset-4 hover:no-underline"
             >
-              All posts
+              See all posts
             </Link>
           }
         />
-        <div className="mt-12 grid gap-12 md:mt-16 md:grid-cols-3 md:gap-3">
-          {posts.slice(0, 3).map((p) => (
-            <BlogCard key={p.slug} post={p} sizes="(min-width: 768px) 33vw, 100vw" />
-          ))}
+        <div className="mt-12 md:mt-16">
+          {latest.length === 1 ? (
+            <BlogFeature post={latest[0]} />
+          ) : (
+            <div className={`grid gap-12 md:gap-3 ${three ? "md:grid-cols-3" : "md:grid-cols-2"}`}>
+              {latest.map((p) => (
+                <BlogCard
+                  key={p.slug}
+                  post={p}
+                  sizes={`(min-width: 768px) ${three ? "33vw" : "50vw"}, 100vw`}
+                />
+              ))}
+            </div>
+          )}
         </div>
       </Container>
     </section>
@@ -245,7 +258,7 @@ export function ClosingCta() {
       <div className="relative overflow-hidden bg-ink text-paper">
         <Image
           draggable={false}
-          src="/images/residence/bedroom-main.webp"
+          src={twoBedroom.riverLounge.src}
           alt=""
           fill
           sizes="100vw"
@@ -256,13 +269,13 @@ export function ClosingCta() {
           className="absolute inset-0 bg-gradient-to-t from-ink via-ink/30 to-transparent"
         />
         <Container className="relative flex min-h-[70svh] flex-col justify-end py-14 md:py-20">
-          <h2 className="max-w-[14ch] text-h1">Send us your dates. We will take it from there.</h2>
+          <h2 className="max-w-[14ch] text-h1">Tell us your dates and we will help you book</h2>
           <div className="mt-10 flex flex-wrap gap-3">
             <Button href="/apartments" variant="light" size="lg">
-              Check availability
+              See free dates
             </Button>
             <WhatsAppButton variant="light" size="lg" side="top">
-              WhatsApp us
+              Chat on WhatsApp
             </WhatsAppButton>
           </div>
         </Container>

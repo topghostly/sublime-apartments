@@ -16,7 +16,7 @@ import {
   Users,
   type LucideIcon,
 } from "lucide-react";
-import { LogoMark } from "@/components/logo";
+import { Logo } from "@/components/logo";
 import { MenuIcon } from "@/components/site-header";
 import { signOut } from "@/app/admin/auth-actions";
 import { can, type Access, type Permission } from "@/lib/auth/permissions";
@@ -99,11 +99,8 @@ function NavList({
 
 function Brand() {
   return (
-    <Link href="/admin" className="flex items-center gap-2.5 rounded-[2px]">
-      <LogoMark className="h-6 w-auto" />
-      <span className="text-[1rem] leading-none tracking-[-0.01em]">
-        <span className="font-medium">Sublime</span> <span className="font-light text-muted">Admin</span>
-      </span>
+    <Link href="/admin" aria-label="Sublime Apartments admin" className="rounded-[2px]">
+      <Logo.Admin />
     </Link>
   );
 }

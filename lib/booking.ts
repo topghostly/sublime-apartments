@@ -49,7 +49,7 @@ export function quote(a: Apartment, checkIn: string, checkOut: string): Quote | 
 
 /** A pre-written booking request, for the first WhatsApp message. */
 export function bookingMessage(a: Apartment, b: BookingInput): string {
-  const lines = [`Hello, I'd like to book the ${a.name} in ${a.area}.`];
+  const lines = [`Hello, I want to book the ${a.name} in ${a.area}.`];
   if (b.checkIn && b.checkOut) {
     lines.push(
       `Check-in: ${formatDate(b.checkIn, { year: true })}`,
@@ -66,12 +66,13 @@ export function bookingMessage(a: Apartment, b: BookingInput): string {
 export type StayFit = { free: true; quote: Quote } | { free: false; reason: string } | null;
 
 export function stayFit(a: Apartment, b: BookingInput): StayFit {
-  if (b.guests > a.maxGuests) return { free: false, reason: `Sleeps up to ${plural(a.maxGuests, "guest")}` };
+  if (b.guests > a.maxGuests)
+    return { free: false, reason: `For up to ${plural(a.maxGuests, "person", "people")}` };
   if (!b.checkIn || !b.checkOut) return null;
   if (!isAvailable(a.booked, b.checkIn, b.checkOut))
-    return { free: false, reason: "Booked on some of those nights" };
+    return { free: false, reason: "Some of those nights are already booked" };
   const q = quote(a, b.checkIn, b.checkOut);
-  if (!q) return { free: false, reason: `Minimum stay is ${plural(a.minNights, "night")}` };
+  if (!q) return { free: false, reason: `You can book ${plural(a.minNights, "night")} or more` };
   return { free: true, quote: q };
 }
 

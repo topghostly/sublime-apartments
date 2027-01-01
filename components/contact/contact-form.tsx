@@ -22,11 +22,11 @@ export function ContactForm() {
       <div role="status" className="bg-surface p-8">
         <div className="flex items-start justify-between">
           <Check aria-hidden="true" strokeWidth={1.5} className="size-6" />
-          <LogoMark className="h-10 w-auto text-ink/15" />
+          <LogoMark className="h-8 w-auto text-ink/15" />
         </div>
-        <p className="mt-6 text-h3">Thanks, {state.name}.</p>
+        <p className="mt-6 text-h3">Thank you, {state.name}.</p>
         <p className="mt-3 max-w-[44ch] text-[0.9375rem] leading-[1.6] text-muted">
-          We have your message and will reply on WhatsApp, usually within the hour.
+          We have received your message. We will reply on WhatsApp.
         </p>
       </div>
     );
@@ -76,7 +76,7 @@ export function ContactForm() {
       </div>
       <div className="sm:col-span-2">
         <label htmlFor="email" className={label}>
-          Email (optional)
+          Email (you can leave this empty)
         </label>
         <input
           id="email"
@@ -97,7 +97,7 @@ export function ContactForm() {
           name="message"
           required
           rows={5}
-          placeholder="Your dates, how many guests, and anything we should know."
+          placeholder="The day you will come, the day you will leave, and how many people are coming."
           className={`${field} resize-y`}
           {...err("message")}
         />

@@ -59,15 +59,20 @@ export function SiteHeader({ pathname }: { pathname?: string }) {
       >
         <Container className="flex h-[72px] items-center justify-between gap-6">
           <Link href="/" aria-label="Sublime Apartments, home" className="rounded-[2px]">
-            <Logo />
+            <Logo.Header light={dark} />
           </Link>
 
           <DesktopNav dark={dark} isActive={isActive} />
 
           <div className="flex items-center gap-2">
             <div className="hidden md:block">
-              <Button href="/apartments" size="sm" variant={dark ? "light" : "primary"}>
-                Book a stay
+              <Button
+                href="/apartments"
+                size="sm"
+                variant={dark ? "light" : "primary"}
+                className="whitespace-nowrap"
+              >
+                Book now
               </Button>
             </div>
             <button
@@ -148,7 +153,7 @@ export function SiteHeader({ pathname }: { pathname?: string }) {
             ].join(" ")}
           >
             <Button href="/apartments" size="lg" className="w-full">
-              Book a stay
+              Book now
             </Button>
             <div className="flex items-end justify-between gap-6">
               <div className="text-[0.9375rem] text-muted">
@@ -157,7 +162,7 @@ export function SiteHeader({ pathname }: { pathname?: string }) {
                   {site.phone}
                 </a>
               </div>
-              <LogoMark className="h-10 w-auto text-ink/15" />
+              <LogoMark className="h-9 w-auto text-ink/15" />
             </div>
           </div>
         </Container>

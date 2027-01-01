@@ -11,17 +11,21 @@ export type EnquiryState =
   | { status: "error"; message: string; errors?: Record<string, string> };
 
 const enquirySchema = z.object({
-  name: z.string().trim().min(1, "Add your name.").max(80, "Keep your name under 80 characters."),
+  name: z
+    .string()
+    .trim()
+    .min(1, "Please write your name.")
+    .max(80, "This name is too long. Please write a shorter one."),
   phone: z
     .string()
     .trim()
-    .regex(/^\+?[\d\s()-]{7,20}$/, "Add a phone or WhatsApp number, like +234 803 000 0000."),
-  email: z.union([z.literal(""), z.email("Check the email address.")]).optional(),
+    .regex(/^\+?[\d\s()-]{7,20}$/, "Please write your phone or WhatsApp number, like 0803 000 0000."),
+  email: z.union([z.literal(""), z.email("This email address is not correct. Please check it.")]).optional(),
   message: z
     .string()
     .trim()
-    .min(5, "Tell us a little about your stay.")
-    .max(2000, "Keep the message under 2000 characters."),
+    .min(5, "Please write your message.")
+    .max(2000, "Your message is too long. Please make it shorter."),
 });
 
 export async function sendEnquiry(_: EnquiryState, form: FormData): Promise<EnquiryState> {
@@ -32,7 +36,7 @@ export async function sendEnquiry(_: EnquiryState, form: FormData): Promise<Enqu
   if (!parsed.success) {
     const errors: Record<string, string> = {};
     for (const issue of parsed.error.issues) errors[String(issue.path[0])] ??= issue.message;
-    return { status: "error", message: "A few details need fixing.", errors };
+    return { status: "error", message: "Please check what you wrote above.", errors };
   }
   const { name, phone, email, message } = parsed.data;
   try {
@@ -40,7 +44,7 @@ export async function sendEnquiry(_: EnquiryState, form: FormData): Promise<Enqu
   } catch {
     return {
       status: "error",
-      message: "Your message didn't send. Please try again, or message us on WhatsApp.",
+      message: "Your message did not go. Please try again, or message us on WhatsApp.",
     };
   }
   return { status: "sent", name: name.split(" ")[0] };

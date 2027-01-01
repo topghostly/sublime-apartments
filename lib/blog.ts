@@ -38,7 +38,11 @@ export function newestFirst(posts: BlogPost[]): BlogPost[] {
 }
 
 /** Same category first, then the newest of the rest. */
-export function relatedPosts(post: BlogPost, all: BlogPost[], count: number): BlogPost[] {
+export function relatedPosts(
+  post: Pick<BlogPost, "slug" | "category">,
+  all: BlogPost[],
+  count: number,
+): BlogPost[] {
   const others = newestFirst(all.filter((p) => p.slug !== post.slug));
   const key = post.category.toLowerCase();
   const same = others.filter((p) => p.category.toLowerCase() === key);

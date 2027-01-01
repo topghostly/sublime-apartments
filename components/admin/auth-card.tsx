@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { LogoMark } from "@/components/logo";
+import { Logo } from "@/components/logo";
 
 export function AuthCard({
   title,
@@ -17,7 +17,7 @@ export function AuthCard({
     <div className="w-full max-w-[26rem]">
       <div className="bg-paper p-7 shadow-[inset_0_0_0_1px_var(--color-line)] md:p-9">
         <Link href="/" aria-label="Sublime Apartments website" className="inline-block">
-          <LogoMark className="h-9 w-auto" />
+          <Logo.Card />
         </Link>
         <h1 className="mt-8 text-[1.625rem] leading-[1.2] tracking-[-0.02em]">{title}</h1>
         <div className="mt-3 text-[0.9375rem] leading-[1.6] text-muted">{intro}</div>

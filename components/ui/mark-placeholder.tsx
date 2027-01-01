@@ -4,7 +4,7 @@ import { LogoMark } from "@/components/logo";
 export function MarkPlaceholder({ className = "", label }: { className?: string; label: string }) {
   return (
     <div role="status" aria-label={label} className={`grid place-items-center bg-surface ${className}`}>
-      <LogoMark className="h-12 w-auto animate-pulse text-ink/10" />
+      <LogoMark className="h-10 w-auto animate-pulse text-ink/10" />
     </div>
   );
 }

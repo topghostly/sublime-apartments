@@ -3,25 +3,28 @@ import Image from "next/image";
 import { PageHeader } from "@/components/page-header";
 import { Container } from "@/components/ui/container";
 import { WhatsAppButton } from "@/components/whatsapp-button";
+import { ClipVideo } from "@/components/video/clip-video";
+import { building, twoBedroom } from "@/content/photos";
+import { clips } from "@/content/videos";
 
 export const metadata: Metadata = {
   title: "About",
   description:
-    "Sublime Apartments runs serviced shortlet apartments in Oba Ile, Akure, and looks after every stay directly.",
+    "Sublime Apartments has furnished shortlet apartments in Oba Ile, Akure. We take care of every guest ourselves.",
 };
 
 const principles = [
   {
-    title: "Things work",
-    text: "Electricity and internet run 24 hours a day, and every door has a smart lock. If something stops working during your stay, we get it fixed then, not before the next guest.",
+    title: "Everything works",
+    text: "Electricity and internet are on 24 hours a day, and every door has a smart lock. If anything stops working while you are here, we fix it while you are here.",
   },
   {
-    title: "A person answers",
-    text: "You deal with the people who look after the apartments, on WhatsApp or by phone, and a house manager is on hand at check-out. No call centre, no ticket number.",
+    title: "You talk to a real person",
+    text: "You talk to the people who take care of the apartments, on WhatsApp or by phone. A house manager checks the apartment when you are leaving.",
   },
   {
-    title: "The price is the price",
-    text: "One nightly rate for each unit, shown on the website before you ask to book, plus a refundable security deposit. No platform service fee on top.",
+    title: "No hidden charges",
+    text: "You see the price for one night on this website before you book. You also pay a caution fee, and we give it back if nothing is damaged. There is no extra website fee.",
   },
 ];
 
@@ -30,30 +33,22 @@ export default function AboutPage() {
     <>
       <PageHeader
         eyebrow="About"
-        title="Shortlets in Akure, run the way we would want them"
-        description="Sublime Apartments is one address in Oba Ile with a single room, two mini flats and six two-bedroom apartments, all held to one standard: a shortlet should be as dependable as home."
+        title="A clean and quiet place to stay in Akure"
+        description="We have one single room, two mini flats and six 2-bedroom apartments. All of them are at one address in Oba Ile."
       />
 
       <Container>
         <div className="grid gap-2 md:grid-cols-12 md:gap-3">
-          <div className="relative aspect-[4/3] overflow-hidden bg-surface md:col-span-7">
-            <Image
-              draggable={false}
-              src="/images/residence/living.webp"
-              alt="Living room with afternoon sun through tall windows"
-              fill
-              priority
-              sizes="(min-width: 768px) 58vw, 100vw"
-              className="object-cover"
-            />
+          <div className="relative aspect-[4/3] overflow-hidden bg-surface sm:aspect-video md:col-span-8">
+            <ClipVideo clip={clips.building} priority sizes="(min-width: 768px) 66vw, 100vw" />
           </div>
-          <div className="relative hidden overflow-hidden bg-surface md:col-span-5 md:block">
+          <div className="relative hidden overflow-hidden bg-surface md:col-span-4 md:block">
             <Image
               draggable={false}
-              src="/images/residence/wall-light.webp"
-              alt="Late sun on a bedroom wall"
+              src={building.courtyard.src}
+              alt={building.courtyard.alt}
               fill
-              sizes="42vw"
+              sizes="33vw"
               className="object-cover"
             />
           </div>
@@ -62,7 +57,7 @@ export default function AboutPage() {
 
       <Container className="grid gap-12 pt-28 md:pt-40 lg:grid-cols-12 lg:gap-8">
         <div className="lg:col-span-5">
-          <h2 className="max-w-[14ch] text-h2">What we hold ourselves to</h2>
+          <h2 className="max-w-[14ch] text-h2">What you can expect from us</h2>
         </div>
         <ul className="lg:col-span-6 lg:col-start-7">
           {principles.map((p) => (
@@ -78,8 +73,8 @@ export default function AboutPage() {
         <div className="relative aspect-[4/3] overflow-hidden bg-surface lg:col-span-6">
           <Image
             draggable={false}
-            src="/images/residence/dining.webp"
-            alt="Dining table and chairs with sunlight through a glass-block wall"
+            src={twoBedroom.musiciansDining.src}
+            alt={twoBedroom.musiciansDining.alt}
             fill
             sizes="(min-width: 1024px) 50vw, 100vw"
             className="object-cover"
@@ -88,8 +83,8 @@ export default function AboutPage() {
         <div className="flex flex-col justify-end lg:col-span-5 lg:col-start-8">
           <h2 className="max-w-[14ch] text-h2">Ask us anything before you book</h2>
           <p className="mt-6 max-w-[44ch] text-[0.9375rem] leading-[1.6] text-muted">
-            Not sure which unit suits you, arriving late, or staying for a few weeks? Message us on WhatsApp
-            or call any of our numbers, and we will help you plan your stay.
+            Don&apos;t know which one to choose? Coming late? Staying for a few weeks? Message us on WhatsApp
+            or call any of our numbers, and we will help you.
           </p>
           <div className="mt-8">
             <WhatsAppButton side="top">Chat on WhatsApp</WhatsAppButton>

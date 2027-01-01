@@ -1,7 +1,8 @@
 "use client";
 
 import { FadeImage as Image } from "@/components/ui/fade-image";
-import { useCallback, useEffect, useState } from "react";
+import NextImage from "next/image";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight, Images, X } from "lucide-react";
 import type { Img } from "@/content/types";
 
@@ -11,14 +12,17 @@ type GalleryGridProps = {
   show?: number;
 };
 
-// Grid placement for the first five photos on desktop.
-const layout = [
-  "col-span-2 aspect-[4/3] md:col-span-6 md:row-span-2 md:aspect-auto",
-  "aspect-square md:col-span-3 md:aspect-auto",
-  "aspect-square md:col-span-3 md:aspect-auto",
-  "aspect-square md:col-span-3 md:aspect-auto",
-  "aspect-square md:col-span-3 md:aspect-auto",
-];
+const small = "aspect-square md:col-span-3 md:aspect-auto";
+const wide = "aspect-square md:col-span-6 md:aspect-auto";
+
+/** Grid placement by number of photos, so three or four fill the frame as neatly as five. */
+function placement(i: number, count: number): string {
+  if (i === 0) return "col-span-2 aspect-[4/3] md:col-span-6 md:row-span-2 md:aspect-auto";
+  if (count === 2) return "col-span-2 aspect-[4/3] md:col-span-6 md:row-span-2 md:aspect-auto";
+  if (count === 3) return wide;
+  if (count === 4 && i === 1) return "col-span-2 aspect-[2/1] md:col-span-6 md:aspect-auto";
+  return small;
+}
 
 export function GalleryGrid({ images, show = 5 }: GalleryGridProps) {
   const [index, setIndex] = useState<number | null>(null);
@@ -32,7 +36,7 @@ export function GalleryGrid({ images, show = 5 }: GalleryGridProps) {
             key={img.src}
             type="button"
             onClick={() => setIndex(i)}
-            className={`group relative overflow-hidden bg-surface ${layout[i] ?? "aspect-square md:col-span-3"}`}
+            className={`group relative overflow-hidden bg-surface ${placement(i, visible.length)}`}
             aria-label={`Open photo ${i + 1} of ${images.length}: ${img.alt}`}
           >
             <Image
@@ -57,28 +61,60 @@ export function GalleryGrid({ images, show = 5 }: GalleryGridProps) {
   );
 }
 
+/**
+ * Full-screen viewer. The photos sit side by side in a strip that snaps, so phones swipe it
+ * with the same feel as their own gallery; arrows, keys and the small photos below move it too.
+ */
 function Lightbox({ images, start, onClose }: { images: Img[]; start: number; onClose: () => void }) {
   const [i, setI] = useState(start);
+  const strip = useRef<HTMLDivElement>(null);
+  const thumbs = useRef<HTMLDivElement>(null);
   const n = images.length;
-  const prev = useCallback(() => setI((v) => (v - 1 + n) % n), [n]);
-  const next = useCallback(() => setI((v) => (v + 1) % n), [n]);
+
+  const go = useCallback(
+    (to: number) => {
+      const el = strip.current;
+      if (!el) return;
+      const target = (to + n) % n;
+      const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      // Glide to a neighbour; jump further than that, rather than racing past every photo.
+      const near = Math.abs(target - Math.round(el.scrollLeft / el.clientWidth)) === 1;
+      el.scrollTo({ left: target * el.clientWidth, behavior: near && !calm ? "smooth" : "instant" });
+    },
+    [n],
+  );
+
+  // Open on the photo that was tapped, before the first paint.
+  useLayoutEffect(() => {
+    const el = strip.current;
+    if (el) el.scrollLeft = start * el.clientWidth;
+  }, [start]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") onClose();
-      if (e.key === "ArrowLeft") prev();
-      if (e.key === "ArrowRight") next();
+      if (e.key === "ArrowLeft") go(i - 1);
+      if (e.key === "ArrowRight") go(i + 1);
     };
     document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [onClose, go, i]);
+
+  useEffect(() => {
     const html = document.documentElement;
     html.style.overflow = "hidden";
     return () => {
-      document.removeEventListener("keydown", onKey);
       html.style.overflow = "";
     };
-  }, [onClose, prev, next]);
+  }, []);
 
-  const img = images[i];
+  // Keep the current small photo in view.
+  useEffect(() => {
+    const row = thumbs.current;
+    const thumb = row?.children[i] as HTMLElement | undefined;
+    if (row && thumb) row.scrollTo({ left: thumb.offsetLeft - (row.clientWidth - thumb.clientWidth) / 2 });
+  }, [i]);
+
   const btn = "grid size-12 place-items-center rounded-[2px] text-paper transition-colors hover:bg-paper/10";
 
   return (
@@ -96,25 +132,55 @@ function Lightbox({ images, start, onClose }: { images: Img[]; start: number; on
           <X strokeWidth={1.5} className="size-6" />
         </button>
       </div>
-      <div className="relative flex-1">
-        <Image
-          draggable={false}
-          key={img.src}
-          src={img.src}
-          alt={img.alt}
-          fill
-          sizes="100vw"
-          className="object-contain"
-        />
+      <div
+        ref={strip}
+        onScroll={(e) => {
+          const el = e.currentTarget;
+          setI(Math.min(n - 1, Math.max(0, Math.round(el.scrollLeft / el.clientWidth))));
+        }}
+        className="flex min-h-0 flex-1 snap-x snap-mandatory [scrollbar-width:none] overflow-x-auto overscroll-contain"
+      >
+        {images.map((img, k) => (
+          <div key={img.src} aria-hidden={k !== i} className="relative h-full w-full shrink-0 snap-center">
+            <NextImage
+              draggable={false}
+              src={img.src}
+              alt={img.alt}
+              fill
+              loading={Math.abs(k - i) <= 1 ? "eager" : "lazy"}
+              sizes="100vw"
+              className="object-contain"
+            />
+          </div>
+        ))}
       </div>
-      <div className="flex items-center justify-between gap-4 px-4 py-4 md:px-6">
-        <button type="button" onClick={prev} className={btn} aria-label="Previous photo">
+      <div className="flex items-center justify-between gap-4 px-4 py-3 md:px-6">
+        <button type="button" onClick={() => go(i - 1)} className={btn} aria-label="Previous photo">
           <ChevronLeft strokeWidth={1.5} className="size-6" />
         </button>
-        <p className="line-clamp-1 text-center text-[0.9375rem] text-paper/70">{img.alt}</p>
-        <button type="button" onClick={next} className={btn} aria-label="Next photo">
+        <p aria-live="polite" className="text-center text-[0.9375rem] leading-[1.45] text-paper/70">
+          {images[i].alt}
+        </p>
+        <button type="button" onClick={() => go(i + 1)} className={btn} aria-label="Next photo">
           <ChevronRight strokeWidth={1.5} className="size-6" />
         </button>
+      </div>
+      <div
+        ref={thumbs}
+        className="relative flex shrink-0 [scrollbar-width:none] gap-1.5 overflow-x-auto px-4 pb-5 md:mx-auto md:max-w-full md:px-6"
+      >
+        {images.map((img, k) => (
+          <button
+            key={img.src}
+            type="button"
+            onClick={() => go(k)}
+            aria-label={`Photo ${k + 1}`}
+            aria-current={k === i}
+            className={`relative h-12 w-16 shrink-0 overflow-hidden transition-opacity duration-300 md:h-14 md:w-[4.75rem] ${k === i ? "" : "opacity-40 hover:opacity-80"}`}
+          >
+            <NextImage draggable={false} src={img.src} alt="" fill sizes="80px" className="object-cover" />
+          </button>
+        ))}
       </div>
     </div>
   );

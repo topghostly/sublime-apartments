@@ -1,10 +1,7 @@
+import { Bone } from "@/components/ui/bone";
 import { Container } from "@/components/ui/container";
 
 // Loading placeholders for the public apartment pages, laid out like the real ones.
-
-function Bone({ className = "" }: { className?: string }) {
-  return <span aria-hidden="true" className={`skeleton block ${className}`} />;
-}
 
 export function ApartmentListSkeleton() {
   return (

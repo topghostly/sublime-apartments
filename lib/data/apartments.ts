@@ -2,6 +2,8 @@ import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
 import { and, asc, eq, gte, inArray, isNotNull, isNull, ne, or, sql } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
+import { websitePhotos } from "@/lib/photos";
+import { websiteWords } from "@/lib/website-words";
 import { photoUrl } from "@/lib/storage-url";
 import type { Apartment } from "@/content/types";
 import { fullRanges, type Taken } from "@/lib/availability";
@@ -48,6 +50,14 @@ async function takenRanges(ids: string[]): Promise<Map<string, Taken[]>> {
   return map;
 }
 
+const wordsOf = ({ tagline, summary, description, amenities, houseRules }: Row) => ({
+  tagline,
+  summary,
+  description,
+  amenities,
+  houseRules,
+});
+
 /** Rows to the shape the pages already use. */
 async function toApartments(rows: Row[], audience: "public" | "admin"): Promise<Apartment[]> {
   if (!rows.length) return [];
@@ -71,6 +81,8 @@ async function toApartments(rows: Row[], audience: "public" | "admin"): Promise<
   ]);
   const flatsOf = (id: string) =>
     flats.filter((f) => f.apartmentId === id).map(({ id, name }) => ({ id, name }));
+  const photosOf = (id: string) =>
+    photos.filter((p) => p.apartmentId === id).map((p) => ({ src: photoUrl(p.key), alt: p.alt, key: p.key }));
   return rows.map((r) => {
     const own = flatsOf(r.id);
     // Never zero: an apartment with no flats left would otherwise look free every night.
@@ -81,9 +93,6 @@ async function toApartments(rows: Row[], audience: "public" | "admin"): Promise<
       name: r.name,
       area: r.area,
       city: r.city,
-      tagline: r.tagline,
-      summary: r.summary,
-      description: r.description,
       pricePerNight: r.pricePerNight,
       cleaningFee: r.cleaningFee,
       cautionFee: r.cautionFee,
@@ -95,11 +104,8 @@ async function toApartments(rows: Row[], audience: "public" | "admin"): Promise<
       units,
       flats: audience === "admin" ? own : undefined,
       sizeSqm: r.sizeSqm ?? undefined,
-      images: photos
-        .filter((p) => p.apartmentId === r.id)
-        .map((p) => ({ src: photoUrl(p.key), alt: p.alt, key: p.key })),
-      amenities: r.amenities,
-      houseRules: r.houseRules,
+      images: audience === "public" ? websitePhotos(r.slug, photosOf(r.id)) : photosOf(r.id),
+      ...(audience === "public" ? websiteWords(r.slug, r) : wordsOf(r)),
       checkIn: r.checkIn,
       checkOut: r.checkOut,
       // The Airbnb link exposes the calendar: never send it to the website.
@@ -112,6 +118,8 @@ async function toApartments(rows: Row[], audience: "public" | "admin"): Promise<
   });
 }
 
+const onWebsite = and(eq(schema.apartments.listed, true), isNull(schema.apartments.archivedAt));
+
 /** Apartments shown on the website, in their set order. */
 export async function getListedApartments(): Promise<Apartment[]> {
   "use cache";
@@ -120,13 +128,26 @@ export async function getListedApartments(): Promise<Apartment[]> {
   const rows = await db
     .select()
     .from(schema.apartments)
-    .where(and(eq(schema.apartments.listed, true), isNull(schema.apartments.archivedAt)))
+    .where(onWebsite)
     .orderBy(asc(schema.apartments.position), asc(schema.apartments.createdAt));
   return toApartments(rows, "public");
 }
 
+/**
+ * One apartment for its own page. Cached by its address rather than picked out of
+ * getListedApartments: on a page whose address varies, Next keeps cached data that doesn't depend
+ * on the address with the page's shell, and the first visitor after a change would be served the
+ * old prices and dates.
+ */
 export async function getListedApartment(slug: string): Promise<Apartment | undefined> {
-  return (await getListedApartments()).find((a) => a.slug === slug);
+  "use cache";
+  cacheTag(APARTMENTS_TAG);
+  cacheLife("hours");
+  const rows = await db
+    .select()
+    .from(schema.apartments)
+    .where(and(onWebsite, eq(schema.apartments.slug, slug)));
+  return (await toApartments(rows, "public"))[0];
 }
 
 /* ---------- Admin: every apartment, fresh on each request ---------- */

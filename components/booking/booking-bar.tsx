@@ -85,7 +85,7 @@ export function BookingBar({ apartments, initial, className = "" }: BookingBarPr
             Check-in
           </span>
           <span className={`text-[1.0625rem] ${checkIn ? "" : "text-muted"}`}>
-            {checkIn ? formatDate(checkIn) : "Add date"}
+            {checkIn ? formatDate(checkIn) : "Choose date"}
           </span>
         </button>
 
@@ -101,7 +101,7 @@ export function BookingBar({ apartments, initial, className = "" }: BookingBarPr
             Check-out
           </span>
           <span className={`text-[1.0625rem] ${checkOut ? "" : "text-muted"}`}>
-            {checkOut ? formatDate(checkOut) : "Add date"}
+            {checkOut ? formatDate(checkOut) : "Choose date"}
           </span>
         </button>
 
@@ -121,7 +121,7 @@ export function BookingBar({ apartments, initial, className = "" }: BookingBarPr
 
         <div className="col-span-2 p-3 md:col-span-1 md:p-3 md:pl-0">
           <Button size="lg" icon={ArrowRight} onClick={submit} className="h-full min-h-14 w-full md:w-auto">
-            Check availability
+            See what is free
           </Button>
         </div>
       </div>
@@ -135,18 +135,18 @@ export function BookingBar({ apartments, initial, className = "" }: BookingBarPr
           <div className="flex flex-wrap items-center justify-between gap-3">
             <p className="text-[0.9375rem] text-muted" aria-live="polite">
               {tooShort
-                ? `The shortest stay we take is ${plural(shortest, "night")}.`
+                ? `You can book ${plural(shortest, "night")} or more.`
                 : nights > 0
                   ? `${plural(nights, "night")}, ${formatDate(checkIn!)} to ${formatDate(checkOut!)}. ${
                       free === 0
-                        ? "Nothing is free for all of those nights."
+                        ? "No apartment is free for all those nights."
                         : apartments.length === 1
                           ? "Free."
-                          : `${free} of ${apartments.length} apartments free.`
+                          : `${free} of ${apartments.length} apartments are free.`
                     }`
                   : checkIn
-                    ? "Now choose your check-out day."
-                    : "Choose your check-in day."}
+                    ? "Now choose the day you will leave."
+                    : "Choose the day you will come."}
             </p>
             <div className="flex gap-2">
               <Button variant="outline" size="sm" onClick={() => setRange(undefined)}>
@@ -197,7 +197,7 @@ export function GuestsStepper({
     <div className="flex items-center justify-between gap-6">
       <div>
         <p>Guests</p>
-        <p className="text-[0.875rem] text-muted">Up to {max} people stay overnight.</p>
+        <p className="text-[0.875rem] text-muted">Not more than {max} people.</p>
       </div>
       <div className="flex items-center gap-3">
         <button

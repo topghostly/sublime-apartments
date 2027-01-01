@@ -64,13 +64,13 @@ export function useStay(a: Pick<Apartment, "booked" | "minNights" | "maxGuests">
 
   /** What to tell the guest, or null when the dates are complete and bookable. */
   const status = clash
-    ? "Some of those nights are already booked. Try other dates."
+    ? "Some of those nights are already booked. Please choose other dates."
     : tooShort
-      ? `The minimum stay is ${plural(a.minNights, "night")}.`
+      ? `You can book ${plural(a.minNights, "night")} or more.`
       : !checkIn
-        ? "Add your dates to see the total."
+        ? "Choose your dates to see the total price."
         : !checkOut
-          ? "Now choose your check-out day."
+          ? "Now choose the day you will leave."
           : null;
 
   const setRange = (r: PickerRange | undefined) => {

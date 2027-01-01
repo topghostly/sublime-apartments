@@ -7,7 +7,7 @@ export const site = {
   domain: "sublimeapartments.ng",
   url: "https://sublimeapartments.ng",
   description:
-    "Serviced shortlet apartments in Oba Ile, Akure: a single room, mini flats and two-bedroom apartments with 24-hour electricity and internet. Book direct on WhatsApp.",
+    "Furnished shortlet apartments in Oba Ile, Akure. A single room, mini flats and 2-bedroom apartments, with electricity and internet 24 hours a day. Book on WhatsApp.",
   /** The main line, shown wherever there is room for only one number. */
   phone: phones[0],
   phones,

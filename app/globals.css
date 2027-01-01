@@ -27,6 +27,7 @@
   font-weight: 300;
 }
 @utility text-h1 {
+  text-wrap: balance;
   font-size: clamp(2.625rem, 5.4vw, 5.5rem);
   line-height: 1;
   letter-spacing: -0.025em;
@@ -34,6 +35,7 @@
   font-weight: 300;
 }
 @utility text-h2 {
+  text-wrap: balance;
   font-size: clamp(2rem, 3.6vw, 3.5rem);
   line-height: 1.06;
   letter-spacing: -0.02em;
@@ -100,36 +102,61 @@ html[data-intro="done"] .intro {
   display: none;
 }
 .intro {
-  animation: intro-exit 0.9s var(--ease-in-out-quart) 1.5s forwards;
+  animation: intro-exit 0.9s var(--ease-in-out-quart) 1.95s forwards;
 }
 .intro-stage {
-  animation: intro-lift 0.7s var(--ease-in-out-quart) 1.45s forwards;
+  animation: intro-lift 0.7s var(--ease-in-out-quart) 1.9s forwards;
 }
-.intro-mark path {
+.intro-part {
   opacity: 0;
-  animation: intro-rise 0.65s var(--ease-out-quart) forwards;
-  /* Bottom line first, top roof last: the stack builds upward. */
-  animation-delay: calc(0.15s + (6 - var(--i)) * 0.075s);
+  animation: intro-part 0.65s var(--ease-out-quart) var(--delay) forwards;
 }
-.intro-word {
-  animation: intro-word 0.8s var(--ease-out-quart) 0.55s both;
-}
-@keyframes intro-rise {
+/* Distances inside a logo are in its own drawing units, not screen pixels. */
+@keyframes intro-part {
   from {
     opacity: 0;
-    transform: translateY(18px);
+    transform: translateY(60px);
   }
   to {
     opacity: 1;
     transform: none;
   }
 }
-@keyframes intro-word {
+/* The modern logo. Clip paths in the drawing hide each part until it has risen into place. */
+.intro-rise {
+  animation: intro-rise 0.75s var(--ease-out-quart) var(--delay) both;
+}
+.intro-floor {
+  animation: intro-floor 0.6s var(--ease-out-quart) var(--delay) both;
+}
+.intro-light {
+  animation: intro-light 0.35s ease-out var(--delay) both;
+}
+.intro-letter {
+  animation: intro-rise 0.7s var(--ease-out-quart) var(--delay) both;
+}
+.intro-bar {
+  animation: intro-bar 0.6s var(--ease-in-out-quart) var(--delay) both;
+}
+@keyframes intro-rise {
   from {
-    transform: translateY(110%);
+    transform: translateY(52px);
   }
-  to {
-    transform: none;
+}
+@keyframes intro-floor {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+}
+@keyframes intro-light {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes intro-bar {
+  from {
+    transform: scaleX(0);
   }
 }
 @keyframes intro-lift {
@@ -145,6 +172,41 @@ html[data-intro="done"] .intro {
   to {
     clip-path: inset(0 0 100% 0);
     visibility: hidden;
+  }
+}
+
+/* The home photo eases back to its natural size as the page opens. */
+.hero-photo {
+  animation: hero-settle 2.8s var(--ease-out-quart) both;
+}
+html[data-intro="play"] .hero-photo {
+  animation-delay: 1.95s;
+}
+@keyframes hero-settle {
+  from {
+    transform: scale(1.08);
+  }
+}
+
+/* The words over it come up one after the other, each with its own --wait. */
+.hero-rise {
+  animation: hero-rise 1s var(--ease-out-quart) var(--wait, 0s) both;
+}
+html[data-intro="play"] .hero-rise {
+  animation-delay: calc(1.95s + var(--wait, 0s));
+}
+@keyframes hero-rise {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hero-photo,
+  .hero-rise,
+  html[data-intro="play"] .hero-photo,
+  html[data-intro="play"] .hero-rise {
+    animation: none;
   }
 }
 

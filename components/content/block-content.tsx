@@ -1,5 +1,7 @@
 import Image from "next/image";
+import { ClipVideo } from "@/components/video/clip-video";
 import type { BlogBlock } from "@/content/types";
+import { clips } from "@/content/videos";
 
 /**
  * Renders block content for guides and blog posts. Mirrors Sanity's portable
@@ -46,6 +48,21 @@ export function BlockContent({ blocks }: { blocks: BlogBlock[] }) {
                 <p className="text-h3 font-light text-ink">{b.text}</p>
                 {b.cite && <footer className="mt-4 text-[0.9375rem] text-muted">{b.cite}</footer>}
               </blockquote>
+            );
+          case "clip":
+            return (
+              <figure key={i}>
+                <div
+                  className={`relative overflow-hidden bg-surface ${b.clip === "kitchen" ? "aspect-[4/5] max-w-sm" : "aspect-video"}`}
+                >
+                  <ClipVideo clip={clips[b.clip]} sizes="(min-width: 1024px) 50vw, 100vw" />
+                </div>
+                {b.caption && (
+                  <figcaption className="mt-3 text-[0.875rem] leading-[1.5] text-muted">
+                    {b.caption}
+                  </figcaption>
+                )}
+              </figure>
             );
           case "image":
             return (

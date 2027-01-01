@@ -38,7 +38,7 @@ export function BookingCard({ apartment: a }: { apartment: Apartment }) {
           <span className="text-[1.5rem] font-medium tracking-[-0.015em]">{naira(a.pricePerNight)}</span>
           <span className="text-[0.9375rem] text-muted"> a night</span>
         </p>
-        <p className="text-[0.875rem] text-muted">Minimum {plural(a.minNights, "night")}</p>
+        <p className="text-[0.875rem] text-muted">At least {plural(a.minNights, "night")}</p>
       </div>
 
       <div className="relative">
@@ -58,7 +58,7 @@ export function BookingCard({ apartment: a }: { apartment: Apartment }) {
                   <CalendarDays aria-hidden="true" strokeWidth={1.5} className="size-4" />
                   {label}
                 </span>
-                <span className={value ? "" : "text-muted"}>{value ? formatDate(value) : "Add date"}</span>
+                <span className={value ? "" : "text-muted"}>{value ? formatDate(value) : "Choose date"}</span>
               </button>
             );
           })}
@@ -115,8 +115,8 @@ export function BookingCard({ apartment: a }: { apartment: Apartment }) {
             </div>
             <p className="pt-1 text-[0.8125rem] leading-[1.5] text-muted">
               {a.cautionFee > 0
-                ? `Plus a refundable ${naira(a.cautionFee)} security deposit.`
-                : "Plus a refundable security deposit, confirmed when you book."}
+                ? `You will also pay a caution fee of ${naira(a.cautionFee)}. We give it back if nothing is damaged.`
+                : "You will also pay a caution fee. We will tell you how much when you book, and give it back if nothing is damaged."}
             </p>
           </dl>
         ) : (
@@ -131,11 +131,11 @@ export function BookingCard({ apartment: a }: { apartment: Apartment }) {
         <div className="mt-6 space-y-3">
           {blocked ? (
             <Button size="lg" icon={MessageCircle} disabled className="w-full">
-              Request on WhatsApp
+              Book on WhatsApp
             </Button>
           ) : (
             <WhatsAppButton message={message} size="lg" className="w-full" block side="top" align="end">
-              {q ? "Request on WhatsApp" : "Ask on WhatsApp"}
+              {q ? "Book on WhatsApp" : "Ask on WhatsApp"}
             </WhatsAppButton>
           )}
           <Button href={telHref(site.phone)} variant="outline" size="lg" icon={Phone} className="w-full">
@@ -143,7 +143,7 @@ export function BookingCard({ apartment: a }: { apartment: Apartment }) {
           </Button>
         </div>
         <p className="mt-4 text-[0.8125rem] leading-[1.5] text-muted">
-          Nothing is charged yet. We confirm the dates and send payment details on WhatsApp.
+          You are not paying anything now. We will check your dates and tell you how to pay on WhatsApp.
         </p>
       </div>
     </div>

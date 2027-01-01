@@ -1,5 +1,5 @@
 import { Suspense } from "react";
-import { Intro, introScript } from "@/components/intro";
+import { Intro, IntroScript } from "@/components/intro";
 import { SiteHeader, SiteHeaderWithPath } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
 
@@ -7,7 +7,7 @@ import { SiteFooter } from "@/components/site-footer";
 export default function SiteLayout({ children }: LayoutProps<"/">) {
   return (
     <>
-      <script dangerouslySetInnerHTML={{ __html: introScript }} />
+      <IntroScript />
       <Intro />
       <Suspense fallback={<SiteHeader />}>
         <SiteHeaderWithPath />

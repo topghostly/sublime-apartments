@@ -18,7 +18,7 @@ export function LegalPage({
       <PageHeader
         eyebrow={`Last updated ${updated}`}
         title={title}
-        description="This is a working draft. The final version will be approved before the site takes real bookings."
+        description="This is a draft. The final one will be approved before we take real bookings on this website."
       />
       <Container className="pb-28 md:pb-40">
         <div className="max-w-[68ch] border-t border-line">

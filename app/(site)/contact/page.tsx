@@ -1,13 +1,16 @@
 import type { Metadata } from "next";
+import { Fragment } from "react";
 import { Mail, MapPin, MessageCircle, Phone, type LucideIcon } from "lucide-react";
 import { PageHeader } from "@/components/page-header";
 import { Container } from "@/components/ui/container";
 import { ContactForm } from "@/components/contact/contact-form";
+import { FindUs } from "@/components/find-us";
 import { site, telHref, whatsappHref } from "@/content/site";
 
 export const metadata: Metadata = {
   title: "Contact",
-  description: "WhatsApp or call Sublime Apartments to book a shortlet in Oba Ile, Akure.",
+  description:
+    "Send a WhatsApp message or call Sublime Apartments to book a place to stay in Oba Ile, Akure.",
 };
 
 type Way = { icon: LucideIcon; label: string; value: string; href?: string };
@@ -35,17 +38,29 @@ export default function ContactPage() {
     <>
       <PageHeader
         eyebrow="Contact"
-        title="Ask us anything about your stay"
-        description="For dates and prices, WhatsApp is quickest. You can also call or email us."
+        title="Call us or send a message"
+        description="WhatsApp is the fastest way to ask about dates and prices. You can also call us or send an email."
       />
-      <Container className="grid gap-16 pb-28 md:pb-40 lg:grid-cols-12 lg:gap-8">
+      <Container className="grid grid-cols-[minmax(0,1fr)] gap-16 lg:grid-cols-12 lg:gap-8">
         <ul className="lg:col-span-5">
           {ways.map(({ icon: Icon, label, value, href }, i) => {
             const inner = (
               <>
                 <Icon aria-hidden="true" strokeWidth={1.5} className="size-5 shrink-0" />
-                <span className="w-24 shrink-0 text-[0.9375rem] text-muted">{label}</span>
-                <span className="text-[0.9375rem]">{value}</span>
+                <span className="w-20 shrink-0 text-[0.9375rem] text-muted sm:w-24">{label}</span>
+                <span className="min-w-0 text-[0.9375rem] wrap-break-word">
+                  {/* On a narrow phone the email address breaks before the @. */}
+                  {value.split("@").map((part, n) => (
+                    <Fragment key={n}>
+                      {n > 0 && (
+                        <>
+                          <wbr />@
+                        </>
+                      )}
+                      {part}
+                    </Fragment>
+                  ))}
+                </span>
               </>
             );
             return (
@@ -55,12 +70,12 @@ export default function ContactPage() {
                     href={href}
                     target={href.startsWith("http") ? "_blank" : undefined}
                     rel={href.startsWith("http") ? "noopener noreferrer" : undefined}
-                    className="flex items-center gap-4 py-5 transition-colors hover:bg-surface"
+                    className="flex items-center gap-3 py-5 transition-colors hover:bg-surface sm:gap-4"
                   >
                     {inner}
                   </a>
                 ) : (
-                  <div className="flex items-center gap-4 py-5">{inner}</div>
+                  <div className="flex items-center gap-3 py-5 sm:gap-4">{inner}</div>
                 )}
               </li>
             );
@@ -70,6 +85,10 @@ export default function ContactPage() {
           <h2 className="mb-8 text-h3">Send a message</h2>
           <ContactForm />
         </div>
+      </Container>
+      <Container className="pt-28 pb-28 md:pt-40 md:pb-40">
+        <h2 className="max-w-[16ch] text-h2">How to find us</h2>
+        <FindUs className="mt-10 md:mt-14" />
       </Container>
     </>
   );

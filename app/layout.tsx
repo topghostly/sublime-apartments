@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { haas } from "./fonts";
+import { logoIcons } from "@/components/logo";
 import { site } from "@/content/site";
 import "./globals.css";
 
@@ -10,6 +11,7 @@ export const metadata: Metadata = {
     template: "%s | Sublime Apartments",
   },
   description: site.description,
+  icons: logoIcons,
   alternates: { types: { "application/rss+xml": [{ url: "/blog/rss.xml", title: `${site.name} blog` }] } },
   openGraph: {
     siteName: site.name,

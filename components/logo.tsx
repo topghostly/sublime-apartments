@@ -1,41 +1,31 @@
-type LogoProps = {
-  className?: string;
-  /** Hide the wordmark and show only the chevron mark. */
-  markOnly?: boolean;
+import type { ComponentType } from "react";
+// The logo the whole site uses, including the opening animation and the browser tab icon.
+// "./logo-modern" is the black one. "./logo-real" is the client's own, in red and blue.
+// Change this one line to switch. (The very first logo is kept, unused, in ./logo-chevron.)
+import { logo } from "./logo-modern";
+
+/** One logo, drawn for each place the site shows it. */
+export type LogoSet = {
+  /** Its folder of icons in public/brand. */
+  name: "modern" | "real";
+  /** The bar at the top of the website. `light` is white, for photos. */
+  Header: ComponentType<{ light?: boolean }>;
+  /** On the black footer. */
+  Footer: ComponentType;
+  /** Above the sign-in forms. */
+  Card: ComponentType;
+  /** Top of the admin menu, with the word "Admin". */
+  Admin: ComponentType;
+  /** Just the roofs and tower, in the current text colour: faint marks and placeholders. */
+  Mark: ComponentType<{ className?: string }>;
+  /** Builds itself in the opening animation. */
+  Intro: ComponentType;
 };
 
-/** Path data for the chevron mark, top roof first. Shared with the intro animation. */
-export const MARK_PATHS = [
-  "M0 52 70 0l70 52v22L70 22 0 74z",
-  "M0 72 70 34l70 38v22L70 56 0 94z",
-  "M0 95 70 68l70 27v22L70 90 0 117z",
-  "M0 120 70 102l70 18v20L70 122 0 140z",
-  "M0 144 70 134l70 10v16L70 150 0 160z",
-  "M0 172 70 165l70 7-70 8z",
-  "M0 194 70 192l70 2-70 2z",
-] as const;
+export const Logo: LogoSet = logo;
+export const LogoMark = logo.Mark;
 
-/** The chevron mark: stacked roofs that flatten into a single line. */
-export function LogoMark({ className }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 140 198" fill="currentColor" aria-hidden="true" className={className}>
-      {MARK_PATHS.map((d) => (
-        <path key={d} d={d} />
-      ))}
-    </svg>
-  );
-}
-
-export function Logo({ className = "", markOnly = false }: LogoProps) {
-  return (
-    <span className={`inline-flex items-center gap-2.5 ${className}`}>
-      <LogoMark className="h-7 w-auto shrink-0" />
-      {!markOnly && (
-        <span className="text-[1.0625rem] leading-none tracking-[-0.01em] whitespace-nowrap">
-          <span className="font-medium">Sublime</span>{" "}
-          <span className="font-light opacity-70">Apartments</span>
-        </span>
-      )}
-    </span>
-  );
-}
+export const logoIcons = {
+  icon: { url: `/brand/${logo.name}/icon.svg`, type: "image/svg+xml" },
+  apple: `/brand/${logo.name}/apple-icon.png`,
+};

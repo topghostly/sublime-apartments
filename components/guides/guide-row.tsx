@@ -3,6 +3,7 @@ import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import type { Guide } from "@/content/types";
 import { readingMinutes } from "@/lib/blog";
+import { plural } from "@/lib/format";
 
 /** One line of the guides handbook: small photo, title and summary, reading time. */
 export function GuideRow({ guide }: { guide: Guide }) {
@@ -26,10 +27,12 @@ export function GuideRow({ guide }: { guide: Guide }) {
           {guide.title}
         </h3>
         <p className="mt-2 max-w-[52ch] text-[0.9375rem] leading-[1.6] text-muted">{guide.excerpt}</p>
-        <p className="mt-3 text-[0.875rem] text-muted md:hidden">{readingMinutes(guide.body)} min read</p>
+        <p className="mt-3 text-[0.875rem] text-muted md:hidden">
+          {plural(readingMinutes(guide.body), "minute")} to read
+        </p>
       </div>
       <div className="hidden items-center gap-4 pt-1.5 text-[0.875rem] text-muted md:flex">
-        {readingMinutes(guide.body)} min read
+        {plural(readingMinutes(guide.body), "minute")} to read
         <ArrowRight
           aria-hidden="true"
           strokeWidth={1.5}

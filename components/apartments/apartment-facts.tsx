@@ -9,7 +9,7 @@ export function ApartmentFacts({ apartment, className = "" }: { apartment: Facts
   const items = [
     { icon: BedDouble, label: apartment.bedrooms ? plural(apartment.bedrooms, "bedroom") : "Studio" },
     { icon: Bath, label: plural(apartment.bathrooms, "bathroom") },
-    { icon: Users, label: `Up to ${apartment.maxGuests} guests` },
+    { icon: Users, label: `Up to ${apartment.maxGuests} people` },
     ...(apartment.sizeSqm ? [{ icon: Ruler, label: `${apartment.sizeSqm} m²` }] : []),
   ];
   return (

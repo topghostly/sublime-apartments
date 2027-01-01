@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { AtSign, Phone, Mail, MapPin } from "lucide-react";
 import { Container } from "@/components/ui/container";
-import { LogoMark } from "@/components/logo";
+import { Logo } from "@/components/logo";
 import { site, telHref } from "@/content/site";
 import { WhatsAppButton } from "@/components/whatsapp-button";
 
@@ -10,7 +10,7 @@ const columns = [
     title: "Stay",
     links: [
       { href: "/apartments", label: "All apartments" },
-      { href: "/apartments", label: "Check availability" },
+      { href: "/apartments", label: "See free dates" },
     ],
   },
   {
@@ -35,7 +35,7 @@ export function SiteFooter() {
       <Container className="pt-16 pb-10 md:pt-20">
         <div className="grid gap-14 lg:grid-cols-12 lg:gap-8">
           <div className="lg:col-span-5">
-            <LogoMark className="h-14 w-auto" />
+            <Logo.Footer />
             <p className="mt-10 max-w-[18ch] text-h2">Your stay in Akure starts here.</p>
             <div className="mt-8">
               <WhatsAppButton variant="light">Chat on WhatsApp</WhatsAppButton>
@@ -47,7 +47,7 @@ export function SiteFooter() {
               <h2 className="text-[0.9375rem] text-paper/50">{col.title}</h2>
               <ul className="mt-5 space-y-3">
                 {col.links.map((l) => (
-                  <li key={l.href}>
+                  <li key={l.label}>
                     <Link href={l.href} className="text-[0.9375rem] transition-opacity hover:opacity-60">
                       {l.label}
                     </Link>
@@ -58,7 +58,7 @@ export function SiteFooter() {
           ))}
 
           <div className="lg:col-span-3">
-            <h2 className="text-[0.9375rem] text-paper/50">Reach us</h2>
+            <h2 className="text-[0.9375rem] text-paper/50">Contact us</h2>
             <ul className="mt-5 space-y-3 text-[0.9375rem]">
               <li>
                 <a
@@ -109,7 +109,7 @@ export function SiteFooter() {
         </div>
 
         <div className="mt-20 flex flex-col gap-4 border-t border-paper/15 pt-6 text-[0.875rem] text-paper/50 md:flex-row md:items-center md:justify-between">
-          <p>© 2026 Sublime Apartments. All rights reserved.</p>
+          <p>© Sublime Apartments. All rights reserved.</p>
           <div className="flex gap-6">
             <Link href="/privacy" className="hover:text-paper">
               Privacy

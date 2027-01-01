@@ -1,25 +1,87 @@
 "use client";
 
-import { motion, useReducedMotion } from "motion/react";
+import { getImageProps } from "next/image";
+import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Container } from "@/components/ui/container";
+import { PlayButton } from "@/components/video/play-button";
+import { useAutoplay } from "@/components/video/use-autoplay";
 import { WhatsAppButton } from "@/components/whatsapp-button";
+import { building } from "@/content/photos";
+import { heroVideo } from "@/content/videos";
+
+// The courtyard photo is upright, so phones get it whole; wide screens get the front of the house.
+const {
+  props: { srcSet: wide },
+} = getImageProps({ ...building.front, width: 1920, height: 1440, sizes: "100vw" });
+const {
+  props: { srcSet: tall, ...photo },
+} = getImageProps({
+  ...building.courtyard,
+  alt: building.front.alt,
+  width: 1296,
+  height: 1728,
+  sizes: "100vw",
+  loading: "eager",
+  fetchPriority: "high",
+});
 
 // A soft band of blur behind the text: strongest at the bottom, gone by the middle of the
-// screen, with no edge. The rest of the video stays sharp.
+// screen, with no edge. The rest of the photo stays sharp.
 const BLUR_MASK = "linear-gradient(to top, black 0%, black 35%, transparent 75%)";
 
-/** One screen of video with the headline already in place over a soft band of blur. */
+/** Runs `start` once the opening animation has lifted, or straight away if there isn't one. */
+function afterIntro(start: () => void) {
+  const root = document.documentElement;
+  if (root.dataset.intro !== "play") {
+    start();
+    return () => {};
+  }
+  const watch = new MutationObserver(() => {
+    if (root.dataset.intro === "play") return;
+    watch.disconnect();
+    start();
+  });
+  watch.observe(root, { attributeFilter: ["data-intro"] });
+  return () => watch.disconnect();
+}
+
+/**
+ * One screen of the building with the headline already in place over a soft band of blur. The
+ * client's video runs over his photo, which shows while it loads and stays for anyone it
+ * shouldn't start by itself for. Phones and wide screens each have their own cut.
+ */
 export function Hero() {
-  const reduce = useReducedMotion() === true;
-  const enter = (delay: number) =>
-    reduce
-      ? {}
-      : {
-          initial: { opacity: 0, y: 20 },
-          animate: { opacity: 1, y: 0 },
-          transition: { duration: 1, delay, ease: [0.22, 1, 0.36, 1] as const },
-        };
+  const auto = useAutoplay();
+  const video = useRef<HTMLVideoElement>(null);
+  const [src, setSrc] = useState<string>();
+  const [choice, setChoice] = useState<boolean | null>(null);
+  const [started, setStarted] = useState(false);
+  const on = choice ?? auto;
+
+  useEffect(() => {
+    if (!on) return;
+    return afterIntro(() =>
+      setSrc(
+        (now) => now ?? (window.matchMedia("(min-width: 768px)").matches ? heroVideo.wide : heroVideo.tall),
+      ),
+    );
+  }, [on]);
+
+  // Runs only while it can be seen.
+  useEffect(() => {
+    const el = video.current;
+    if (!el || !src || !on) return;
+    const inView = new IntersectionObserver(([e]) => {
+      if (e.isIntersecting) el.play().catch(() => {});
+      else el.pause();
+    });
+    inView.observe(el);
+    return () => {
+      inView.disconnect();
+      el.pause();
+    };
+  }, [on, src]);
 
   return (
     <section
@@ -27,19 +89,26 @@ export function Hero() {
       aria-label="Introduction"
       className="relative h-svh min-h-[40rem] overflow-hidden bg-ink text-paper"
     >
+      <picture>
+        <source media="(min-width: 768px)" srcSet={wide} sizes="max(100vw, 134vh)" />
+        <source srcSet={tall} sizes="max(100vw, 76vh)" />
+        {/* eslint-disable-next-line jsx-a11y/alt-text -- alt comes with getImageProps */}
+        <img {...photo} className="hero-photo absolute inset-0 size-full object-cover md:object-bottom" />
+      </picture>
       <video
-        className="absolute inset-0 size-full object-cover"
-        autoPlay={!reduce}
+        ref={video}
+        src={src}
         muted
         loop
         playsInline
-        preload="metadata"
-        poster="/video/hero-poster.webp"
+        preload="auto"
+        disablePictureInPicture
+        disableRemotePlayback
         aria-hidden="true"
-      >
-        <source src="/video/hero-720.mp4" type="video/mp4" media="(max-width: 767px)" />
-        <source src="/video/hero-1080.mp4" type="video/mp4" />
-      </video>
+        tabIndex={-1}
+        onPlaying={() => setStarted(true)}
+        className={`absolute inset-x-0 top-0 h-[72%] w-full object-cover transition-opacity duration-1000 max-md:[mask-image:linear-gradient(to_bottom,black_70%,transparent)] md:h-full ${started ? "opacity-100" : "opacity-0"}`}
+      />
 
       <div
         aria-hidden="true"
@@ -52,24 +121,21 @@ export function Hero() {
       />
       <div
         aria-hidden="true"
-        className="absolute inset-0 bg-gradient-to-t from-ink/75 via-ink/25 via-45% to-transparent to-75%"
+        className="absolute inset-0 bg-gradient-to-t from-ink/80 via-ink/45 via-50% to-ink/10 to-85%"
       />
 
       <div className="absolute inset-x-0 bottom-0 pb-36 md:pb-44">
         <Container>
-          <motion.p {...enter(0.1)} className="text-[0.9375rem] text-paper/80">
-            Shortlet apartments in Oba Ile, Akure
-          </motion.p>
-          <motion.h1 {...enter(0.2)} className="mt-4 max-w-[15ch] text-display text-balance md:mt-6">
+          <h1 className="hero-rise max-w-[15ch] text-display text-balance [--wait:0.1s]">
             A quiet place to stay in Akure
-          </motion.h1>
-          <motion.div {...enter(0.35)} className="mt-8 grid gap-7 md:mt-10 md:grid-cols-12 md:items-end">
-            <p className="max-w-[40ch] text-lead text-paper/85 md:col-span-6">
-              Electricity and internet around the clock, smart locks on every door, and a house manager on
-              hand.
+          </h1>
+          <div className="hero-rise relative mt-8 grid gap-7 [--wait:0.25s] md:mt-10 md:grid-cols-12 md:items-end">
+            <p className="max-w-[40ch] text-lead text-pretty text-paper/85 md:col-span-6">
+              Electricity and internet 24 hours a day, a smart lock on every door, and a house manager to help
+              you.
             </p>
             {/* Main button first on phones; on wide screens it sits at the far right. */}
-            <div className="flex flex-wrap items-center gap-x-6 gap-y-3 md:col-span-6 md:flex-row-reverse md:justify-start">
+            <div className="flex flex-wrap items-center gap-x-6 gap-y-3 max-md:pr-11 md:col-span-6 md:flex-row-reverse md:justify-start">
               <Button href="/apartments" variant="light" size="lg">
                 See the apartments
               </Button>
@@ -81,7 +147,16 @@ export function Hero() {
                 Ask on WhatsApp
               </WhatsAppButton>
             </div>
-          </motion.div>
+            {/* Level with the last line of buttons, but out in the page margin, away from the words.
+                A phone's margin is too thin for a thumb, so there it ends that line instead. */}
+            <PlayButton
+              look="bare"
+              playing={on}
+              onClick={() => setChoice(!on)}
+              what="Sublime Apartments from above"
+              className="absolute -right-4 bottom-1.5 md:-right-[2.625rem] lg:-right-[3.375rem]"
+            />
+          </div>
         </Container>
       </div>
     </section>

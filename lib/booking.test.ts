@@ -130,15 +130,15 @@ describe("searching across apartments", () => {
     expect(fit?.free).toBe(true);
     expect(stayFit(apt, { ...stay, guests: apt.maxGuests + 1 })).toEqual({
       free: false,
-      reason: `Sleeps up to ${apt.maxGuests} guests`,
+      reason: `For up to ${apt.maxGuests} people`,
     });
     expect(stayFit({ ...apt, booked: [{ from: "2027-03-12", to: "2027-03-14" }] }, stay)).toEqual({
       free: false,
-      reason: "Booked on some of those nights",
+      reason: "Some of those nights are already booked",
     });
     expect(stayFit({ ...free, minNights: 5 }, stay)).toEqual({
       free: false,
-      reason: "Minimum stay is 5 nights",
+      reason: "You can book 5 nights or more",
     });
     expect(stayFit(apt, { guests: 2 })).toBeNull();
   });

@@ -1,11 +1,12 @@
 import Link from "next/link";
-import { ArrowUpRight, Check, Images, X } from "lucide-react";
+import { ArrowUpRight, Check, X } from "lucide-react";
 import { FadeImage as Image } from "@/components/ui/fade-image";
 import type { Apartment } from "@/content/types";
 import { naira, plural } from "@/lib/format";
 import { stayFit, type BookingInput, type StayFit } from "@/lib/booking";
 import { WhatsAppButton } from "@/components/whatsapp-button";
 import { ApartmentFacts } from "./apartment-facts";
+import { PhotoCount } from "./photo-count";
 
 // Apartments stacked one per row, each with several photos, as one big link to its page.
 // Wide screens: a mosaic of the cover and two more photos beside the details, alternating
@@ -60,11 +61,7 @@ function Listing({
               sizes="(min-width: 1024px) 20vw, 33vw"
               className="object-cover"
             />
-            {i === side.length - 1 && more > 0 && (
-              <span className="absolute right-3 bottom-3 flex items-center gap-1.5 bg-paper/95 px-2.5 py-1 text-[0.8125rem]">
-                <Images aria-hidden="true" strokeWidth={1.5} className="size-3.5" />+{more} photos
-              </span>
-            )}
+            {i === side.length - 1 && more > 0 && <PhotoCount>+{more} photos</PhotoCount>}
           </div>
         ))}
       </div>
@@ -85,12 +82,7 @@ function Listing({
               sizes="84vw"
               className="object-cover"
             />
-            {i === 0 && (
-              <span className="absolute right-3 bottom-3 flex items-center gap-1.5 bg-paper/95 px-2.5 py-1 text-[0.8125rem]">
-                <Images aria-hidden="true" strokeWidth={1.5} className="size-3.5" />
-                {a.images.length} photos
-              </span>
-            )}
+            {i === 0 && <PhotoCount>{a.images.length} photos</PhotoCount>}
           </div>
         ))}
       </div>
@@ -110,7 +102,7 @@ function Listing({
             ) : (
               <X aria-hidden="true" strokeWidth={1.5} className="size-4" />
             )}
-            {fit.free ? "Free for your dates" : fit.reason}
+            {fit.free ? "Free on your dates" : fit.reason}
           </p>
         )}
         <div
@@ -138,7 +130,7 @@ function Listing({
           {/* Looks like the site's button; the whole row is the link. */}
           <span className="inline-flex h-12 items-stretch bg-ink text-paper transition-colors group-hover:bg-[#1c1c1c] max-md:w-full">
             <span className="flex flex-1 items-center px-5 text-base">
-              {fit?.free ? "Book these dates" : "View the apartment"}
+              {fit?.free ? "Book these dates" : "See this apartment"}
             </span>
             <span className="flex w-12 items-center justify-center bg-paper/12">
               <ArrowUpRight
@@ -197,7 +189,7 @@ export function ApartmentListings({
         ))}
       </ul>
       <div className="mt-16 max-w-[52ch] border-t border-line pt-6 text-[0.9375rem] text-muted md:mt-20">
-        Not sure which suits you?{" "}
+        Don&apos;t know which one to choose?{" "}
         <WhatsAppButton
           look="link"
           icon={false}
@@ -206,7 +198,7 @@ export function ApartmentListings({
         >
           Message us on WhatsApp
         </WhatsAppButton>{" "}
-        with who is coming and for how long, and we will help you choose.
+        and tell us how many people are coming and for how many days. We will help you choose.
       </div>
     </div>
   );

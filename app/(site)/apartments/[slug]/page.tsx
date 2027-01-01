@@ -10,7 +10,12 @@ import { AmenityList } from "@/components/apartments/amenity-list";
 import { BookingCard, BookingCardFallback } from "@/components/apartments/booking-card";
 import { AvailabilityCalendar, AvailabilityFallback } from "@/components/apartments/availability-calendar";
 import { getListedApartment, getListedApartments } from "@/lib/data/apartments";
+import { Looks } from "@/components/home/sections";
+import { TWO_BEDROOM } from "@/content/apartments";
+import { RoomTour } from "@/components/video/room-tour";
+import { tours } from "@/content/videos";
 import { naira } from "@/lib/format";
+import { ogImage } from "@/lib/og";
 
 export async function generateStaticParams() {
   const apartments = await getListedApartments();
@@ -23,13 +28,14 @@ export async function generateMetadata({ params }: PageProps<"/apartments/[slug]
   return {
     title: `${a.name}, ${a.area}`,
     description: a.summary,
-    openGraph: a.images[0] ? { images: [{ url: a.images[0].src }] } : undefined,
+    openGraph: a.images[0] ? { images: [{ url: ogImage(a.images[0].src) }] } : undefined,
   };
 }
 
 export default async function ApartmentPage({ params }: PageProps<"/apartments/[slug]">) {
   const a = await getListedApartment((await params).slug);
   if (!a) notFound();
+  const tour = tours[a.slug];
 
   return (
     <article className="pt-28 md:pt-32">
@@ -72,9 +78,22 @@ export default async function ApartmentPage({ params }: PageProps<"/apartments/[
               </div>
             </section>
 
+            {tour && (
+              <section aria-labelledby="tour">
+                <h2 id="tour" className="text-h2">
+                  Look around
+                </h2>
+                <p className="mt-4 mb-8 max-w-[52ch] text-[0.9375rem] leading-[1.6] text-muted">
+                  Tap a room to see it in the video.
+                  {a.units > 1 && " The colours are different in each flat."}
+                </p>
+                <RoomTour tour={tour} name={a.name} />
+              </section>
+            )}
+
             <section aria-labelledby="amenities">
               <h2 id="amenities" className="text-h2">
-                What the apartment has
+                What is inside
               </h2>
               <div className="mt-8">
                 <AmenityList amenities={a.amenities} />
@@ -83,11 +102,11 @@ export default async function ApartmentPage({ params }: PageProps<"/apartments/[
 
             <section id="availability" aria-labelledby="availability-title" className="scroll-mt-28">
               <h2 id="availability-title" className="text-h2">
-                Availability
+                Free dates
               </h2>
               <p className="mt-4 max-w-[52ch] text-[0.9375rem] text-muted">
-                Crossed-out nights are booked. Pick your dates here or in the booking panel. This calendar is
-                kept in step with our other listings.
+                Days with a line through them are already booked. Tap the day you will come, then tap the day
+                you will leave.
               </p>
               <div className="mt-8 max-w-[680px]">
                 <Suspense fallback={<AvailabilityFallback />}>
@@ -110,15 +129,15 @@ export default async function ApartmentPage({ params }: PageProps<"/apartments/[
                 </ul>
               </div>
               <div>
-                <h2 className="text-h3">Arriving and leaving</h2>
+                <h2 className="text-h3">Coming and leaving</h2>
                 <ul className="mt-5 space-y-3 text-[0.9375rem]">
                   <li className="flex items-center gap-3 border-t border-line pt-3">
                     <Clock aria-hidden="true" strokeWidth={1.5} className="size-4 text-muted" />
-                    Check-in {a.checkIn.toLowerCase()}
+                    Come in {a.checkIn.toLowerCase()}
                   </li>
                   <li className="flex items-center gap-3 border-t border-line pt-3">
                     <Clock aria-hidden="true" strokeWidth={1.5} className="size-4 text-muted" />
-                    Check-out {a.checkOut.toLowerCase()}
+                    Leave {a.checkOut.toLowerCase()}
                   </li>
                   <li className="flex items-start gap-3 border-t border-line pt-3">
                     <IdCard
@@ -126,7 +145,7 @@ export default async function ApartmentPage({ params }: PageProps<"/apartments/[
                       strokeWidth={1.5}
                       className="mt-1 size-4 shrink-0 text-muted"
                     />
-                    Bring a valid means of identification. We need it to confirm your booking.
+                    Bring a valid ID. We need to see it to confirm your booking.
                   </li>
                 </ul>
               </div>
@@ -143,6 +162,8 @@ export default async function ApartmentPage({ params }: PageProps<"/apartments/[
         </div>
       </Container>
 
+      {a.slug === TWO_BEDROOM && <Looks className="pt-28 md:pt-40 lg:pb-40" />}
+
       {/* Phone: keep the price and a way to book in reach. */}
       <div className="sticky bottom-0 z-30 mt-20 border-t border-line bg-paper/95 backdrop-blur lg:hidden">
         <Container className="flex items-center justify-between gap-4 py-3">
@@ -154,7 +175,7 @@ export default async function ApartmentPage({ params }: PageProps<"/apartments/[
             href="#book"
             className="inline-flex h-11 items-center rounded-[2px] bg-ink px-5 text-[0.9375rem] font-medium text-paper"
           >
-            Check dates
+            Choose dates
           </a>
         </Container>
       </div>

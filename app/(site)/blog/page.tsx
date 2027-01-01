@@ -1,15 +1,17 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
-import { Rss } from "lucide-react";
 import { PageHeader } from "@/components/page-header";
 import { Container } from "@/components/ui/container";
 import { BlogCard, PostMeta } from "@/components/blog/blog-card";
+import { StayPanel } from "@/components/video/stay-panel";
+import { tours } from "@/content/videos";
 import { getPosts } from "@/lib/data/blog";
 
 export const metadata: Metadata = {
   title: "Blog",
-  description: "Stories from Akure, what is on around town, and what we are learning as hosts.",
+  description:
+    "Short and simple posts to help you choose, book and enjoy your stay with Sublime Apartments in Akure.",
   alternates: { canonical: "/blog" },
 };
 
@@ -19,17 +21,8 @@ export default async function BlogPage() {
     <>
       <PageHeader
         eyebrow="Blog"
-        title="Stories from Akure and from hosting"
-        description="Places we like, what is on in Akure, and what we are learning as hosts. For practical notes on your stay, see the guides."
-        action={
-          <Link
-            href="/blog/rss.xml"
-            className="inline-flex items-center gap-2 text-[0.9375rem] underline decoration-1 underline-offset-4 hover:no-underline"
-          >
-            <Rss aria-hidden="true" strokeWidth={1.5} className="size-4" />
-            Follow by RSS
-          </Link>
-        }
+        title="Read before you come"
+        description="Short and simple posts. They help you choose an apartment, book it and enjoy your stay."
       />
       <Container className="pb-28 md:pb-40">
         {lead ? (
@@ -70,10 +63,10 @@ export default async function BlogPage() {
           </>
         ) : (
           <div className="border-t border-line pt-10">
-            <p className="text-h3">The first post is on its way.</p>
+            <p className="text-h3">Our first post is coming soon.</p>
             <p className="mt-3 max-w-[48ch] text-[0.9375rem] leading-[1.6] text-muted">
-              Until then, the guides cover arriving and leaving, the house rules, and electricity and internet
-              during your stay.
+              For now, please read our guides. They tell you about coming and leaving, the house rules,
+              electricity and internet.
             </p>
             <Link
               href="/guides"
@@ -83,6 +76,7 @@ export default async function BlogPage() {
             </Link>
           </div>
         )}
+        <StayPanel clip={tours["mini-flat-oba-ile"]!} className="mt-20 md:mt-28" />
       </Container>
     </>
   );

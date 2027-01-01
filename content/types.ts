@@ -1,4 +1,5 @@
 import type { POST_QUERY_RESULT } from "@/sanity.types";
+import type { ClipName } from "./videos";
 
 export type Img = {
   src: string;
@@ -77,6 +78,8 @@ export type BlogBlock =
   | { _type: "paragraph"; text: string }
   | { _type: "heading"; text: string }
   | { _type: "image"; src: string; alt: string; caption?: string }
+  /** One of the short videos in content/videos.ts. */
+  | { _type: "clip"; clip: ClipName; caption?: string }
   | { _type: "quote"; text: string; cite?: string }
   | { _type: "list"; items: string[] };
 
@@ -86,7 +89,7 @@ export type Guide = {
   title: string;
   excerpt: string;
   cover: Img;
-  section: "Before you arrive" | "During your stay";
+  section: "Before you come" | "While you are here";
   /** `yyyy-mm`: shown as "Updated December 2026". */
   updated: string;
   body: BlogBlock[];

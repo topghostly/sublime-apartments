@@ -4,13 +4,15 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { LogoMark } from "@/components/logo";
 import { Container } from "@/components/ui/container";
-import { Button } from "@/components/ui/button";
+import { StayPanel } from "@/components/video/stay-panel";
 import { BlogCard, PostMeta } from "@/components/blog/blog-card";
 import { PostBody } from "@/components/blog/post-body";
 import { ShareBar } from "@/components/blog/share-bar";
 import { site } from "@/content/site";
-import { postReadingMinutes, relatedPosts } from "@/lib/blog";
-import { getPost, getPosts } from "@/lib/data/blog";
+import { tours } from "@/content/videos";
+import { postReadingMinutes } from "@/lib/blog";
+import { getMorePosts, getPost, getPosts } from "@/lib/data/blog";
+import { plural } from "@/lib/format";
 
 // Cache Components needs at least one path to check the page at build time. With no posts
 // yet, this stand-in renders the not-found page and is never linked to.
@@ -48,13 +50,13 @@ export async function generateMetadata({ params }: PageProps<"/blog/[slug]">): P
 
 export default async function BlogPostPage({ params }: PageProps<"/blog/[slug]">) {
   const { slug } = await params;
-  const [post, all] = await Promise.all([slug === NO_POSTS ? undefined : getPost(slug), getPosts()]);
+  const post = slug === NO_POSTS ? undefined : await getPost(slug);
   if (!post) notFound();
-  const more = relatedPosts(post, all, 2);
+  const more = await getMorePosts(post.slug, post.category);
   const url = `${site.url}/blog/${post.slug}`;
 
   return (
-    <article className="pt-28 md:pt-32">
+    <article className="pt-28 pb-28 md:pt-32 md:pb-40">
       <Container>
         <nav aria-label="Breadcrumb" className="text-[0.875rem] text-muted">
           <Link href="/blog" className="hover:text-ink">
@@ -93,11 +95,11 @@ export default async function BlogPostPage({ params }: PageProps<"/blog/[slug]">
           <aside className="lg:col-span-3">
             <div className="flex items-center gap-4 lg:sticky lg:top-28 lg:flex-col lg:items-start">
               <span className="grid size-14 shrink-0 place-items-center bg-surface">
-                <LogoMark className="h-7 w-auto text-ink/40" />
+                <LogoMark className="w-10 text-ink/40" />
               </span>
               <div className="text-[0.9375rem]">
                 <p>{post.author}</p>
-                <p className="text-muted">{postReadingMinutes(post.body)} min read</p>
+                <p className="text-muted">{plural(postReadingMinutes(post.body), "minute")} to read</p>
               </div>
             </div>
           </aside>
@@ -107,27 +109,20 @@ export default async function BlogPostPage({ params }: PageProps<"/blog/[slug]">
               <p className="mb-4 text-[0.9375rem] text-muted">Share this post</p>
               <ShareBar url={url} title={post.title} />
             </div>
-            <div className="mt-10 flex flex-wrap items-center gap-4 bg-surface p-6">
-              <p className="mr-auto max-w-[36ch] text-[0.9375rem]">
-                Planning a stay in Akure? We are happy to help with dates and plans.
-              </p>
-              <Button href="/apartments" size="sm">
-                See the apartments
-              </Button>
-            </div>
+            <StayPanel clip={tours["2-bedroom-oba-ile"]!} className="mt-10" />
           </div>
         </div>
       </Container>
 
       {more.length > 0 && (
-        <Container className="pt-28 pb-28 md:pt-40 md:pb-40">
+        <Container className="pt-28 md:pt-40">
           <div className="flex items-end justify-between gap-6">
-            <h2 className="text-h2">More from the blog</h2>
+            <h2 className="text-h2">More posts</h2>
             <Link
               href="/blog"
               className="shrink-0 text-[0.9375rem] underline decoration-1 underline-offset-4 hover:no-underline"
             >
-              All posts
+              See all posts
             </Link>
           </div>
           <div className="mt-10 grid gap-x-3 gap-y-16 md:grid-cols-2">

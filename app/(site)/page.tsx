@@ -6,11 +6,12 @@ import {
   BlogTeaser,
   Catalog,
   ClosingCta,
-  Gallery,
   HowItWorks,
   Intro,
   Location,
+  Looks,
 } from "@/components/home/sections";
+import { TWO_BEDROOM } from "@/content/apartments";
 import { getListedApartments } from "@/lib/data/apartments";
 import { getPosts } from "@/lib/data/blog";
 
@@ -34,10 +35,10 @@ export default async function Home() {
       </Container>
       {featured && (
         <>
-          <Intro apartment={featured} />
-          <Gallery apartment={featured} />
-          <Amenities apartment={featured} />
           <Catalog apartments={apartments} />
+          <Intro apartment={featured} />
+          <Amenities apartment={featured} />
+          {apartments.some((a) => a.slug === TWO_BEDROOM) && <Looks />}
         </>
       )}
       <HowItWorks />

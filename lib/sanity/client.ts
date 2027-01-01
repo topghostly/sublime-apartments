@@ -9,3 +9,16 @@ export const client = createClient({
   useCdn: false,
   perspective: "published",
 });
+
+/**
+ * What the website's pages read. On a developer's computer and on preview links, drafts show as
+ * if they were published, so a new post can be checked before anyone else sees it. The live site
+ * only ever reads published posts.
+ */
+export const showDrafts =
+  !!process.env.SANITY_WRITE_TOKEN &&
+  (process.env.NODE_ENV === "development" || process.env.VERCEL_ENV === "preview");
+
+export const pageClient = showDrafts
+  ? client.withConfig({ perspective: "drafts", token: process.env.SANITY_WRITE_TOKEN })
+  : client;

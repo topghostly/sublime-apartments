@@ -1,8 +1,8 @@
 import "server-only";
 import net from "node:net";
-import { Pool } from "pg";
 import { attachDatabasePool } from "@vercel/functions";
 import { drizzle } from "drizzle-orm/node-postgres";
+import { SteadyPool } from "./pool";
 import * as schema from "./schema";
 import { strictSsl } from "./url";
 
@@ -14,13 +14,13 @@ import { strictSsl } from "./url";
 // out. Give each address two seconds instead.
 net.setDefaultAutoSelectFamilyAttemptTimeout(2_000);
 
-const globalForDb = globalThis as unknown as { pool?: Pool };
+const globalForDb = globalThis as unknown as { steadyPool?: SteadyPool };
 
 function makePool() {
   const connectionString = strictSsl(process.env.DATABASE_URL);
   if (!connectionString) throw new Error("DATABASE_URL is not set. Run `neon env pull`.");
   // A sleeping Neon compute wakes in well under a second; fail clearly rather than hang.
-  const pool = new Pool({
+  const pool = new SteadyPool({
     connectionString,
     max: 5,
     idleTimeoutMillis: 5_000,
@@ -31,7 +31,7 @@ function makePool() {
 }
 
 // One pool per server instance, and per dev process across hot reloads.
-const pool = (globalForDb.pool ??= makePool());
+const pool = (globalForDb.steadyPool ??= makePool());
 
 export const db = drizzle({ client: pool, schema, casing: "snake_case" });
 export { schema };

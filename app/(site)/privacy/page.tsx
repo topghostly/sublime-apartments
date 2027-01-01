@@ -7,27 +7,27 @@ export default function PrivacyPage() {
   return (
     <LegalPage
       title="Privacy"
-      updated="29 December 2026"
+      updated="1 January 2027"
       sections={[
         {
-          heading: "What we collect",
-          text: "When you enquire or book, we keep your name, phone number, email address, the dates of your stay and the number of guests. To confirm a booking, we also ask for a valid means of identification.",
+          heading: "What we ask you for",
+          text: "When you send us a message or book, we keep your name, phone number, email address, your dates and the number of people coming. To confirm a booking, we also ask to see a valid ID.",
         },
         {
-          heading: "Why we collect it",
-          text: "Only to manage your booking: to confirm dates, send check-in details, take payment and contact you during your stay.",
+          heading: "Why we ask for it",
+          text: "We use it only for your booking: to confirm your dates, tell you how to come in, take your payment and reach you while you are here.",
         },
         {
-          heading: "Who we share it with",
-          text: "We do not sell your details. We share only what is needed with the services that run the booking, such as our payment provider and email service.",
+          heading: "Who else sees it",
+          text: "We do not sell your details. We share only what is needed with the companies that help us with bookings, like the ones that handle payment and email.",
         },
         {
           heading: "How long we keep it",
-          text: "We keep booking records for as long as Nigerian law requires for tax and accounting, then delete them.",
+          text: "We keep booking records for as long as Nigerian law says we must, for tax and accounts. After that, we delete them.",
         },
         {
           heading: "Your rights",
-          text: "Under the Nigeria Data Protection Act you can ask to see, correct or delete the personal data we hold about you. Email us at sublimeapartmentng@gmail.com, or message us on WhatsApp, and we will reply within 30 days.",
+          text: "The Nigeria Data Protection Act gives you the right to see, correct or delete the details we keep about you. Email us at sublimeapartmentng@gmail.com, or message us on WhatsApp, and we will reply within 30 days.",
         },
       ]}
     />

@@ -77,7 +77,7 @@ export function WhatsAppButton({
       >
         <p className="hidden font-medium md:block">Choose a WhatsApp number</p>
         <p className="text-[0.9375rem] leading-[1.5] text-muted md:mt-1">
-          Both reach the Sublime Apartments team.
+          You can use any of the two. Both are ours.
         </p>
         <ul className="mt-4">
           {site.whatsapp.map((phone) => (

@@ -9,7 +9,7 @@ import { GuideRow } from "@/components/guides/guide-row";
 import { getGuide, guides } from "@/content/guides";
 import { site } from "@/content/site";
 import { readingMinutes } from "@/lib/blog";
-import { monthYear } from "@/lib/format";
+import { monthYear, plural } from "@/lib/format";
 import { ogImage } from "@/lib/og";
 
 export function generateStaticParams() {
@@ -64,7 +64,7 @@ export default async function GuidePage({ params }: PageProps<"/guides/[slug]">)
           <div className="flex flex-col justify-end gap-3 lg:col-span-4">
             <p className="max-w-[40ch] text-[0.9375rem] leading-[1.6] text-muted">{guide.excerpt}</p>
             <p className="text-[0.875rem] text-muted">
-              Updated {monthYear(guide.updated)}, {readingMinutes(guide.body)} min read
+              {plural(readingMinutes(guide.body), "minute")} to read. Updated {monthYear(guide.updated)}.
             </p>
           </div>
         </header>
@@ -83,9 +83,9 @@ export default async function GuidePage({ params }: PageProps<"/guides/[slug]">)
         <div className="mx-auto mt-14 max-w-[68ch] md:mt-20">
           <BlockContent blocks={guide.body} />
           <div className="mt-14 flex flex-wrap items-center gap-4 border-t border-line pt-8">
-            <p className="text-[0.9375rem] text-muted">Staying with us and want a hand with plans?</p>
+            <p className="text-[0.9375rem] text-muted">Do you have a question about your stay?</p>
             <Button href="/contact" variant="outline" size="sm">
-              Ask the host
+              Ask us
             </Button>
           </div>
         </div>
